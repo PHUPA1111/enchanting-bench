@@ -156,6 +156,8 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .savep .files{display:flex;gap:6px;margin:-4px 0 12px}
 .savep .files button{flex:1}
 .slot{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line)}
+.slot{flex-wrap:wrap}
+.slot .sure{flex-basis:100%;margin:2px 0 0;font-size:12px;color:#ffb3b3}
 .slot .nm{flex:1;min-width:0}
 .slot .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot .nm small{color:var(--muted);font-size:12px}
@@ -223,7 +225,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .ml .ic img{width:32px;height:32px;image-rendering:pixelated;display:block}
 .ml .nm{font:700 11px/1.2 Monocraft,monospace;color:var(--ink);max-width:100%;padding:0 3px}
 .rowl{position:absolute;left:6px;font:700 11px Monocraft,monospace;color:var(--muted);white-space:nowrap}
-.abox{position:absolute;box-sizing:border-box;width:250px;height:136px;padding:6px 8px;background:#c6c6c6;border:2px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 2px #000,0 10px 24px #0009;color:#3f3f3f;font:11px/1.3 Monocraft,monospace}
+.abox{position:absolute;box-sizing:border-box;width:250px;height:92px;padding:6px 8px;background:#c6c6c6;border:2px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 2px #000,0 10px 24px #0009;color:#3f3f3f;font:11px/1.3 Monocraft,monospace}
 .abox.fin{box-shadow:0 0 0 2px #000,0 0 0 5px #a77df0,0 10px 24px #0009}
 .abox .finl{position:absolute;left:-2px;bottom:-30px;font:700 12px Monocraft,monospace;color:#c9a8ff;white-space:nowrap}
 .abox .hd{display:flex;justify-content:space-between;gap:6px;font-weight:700;white-space:nowrap}
@@ -657,7 +659,7 @@ function nodeInfo(n,o,lv){
    Every step sits directly below the steps that make its inputs, so reading row by row is always a valid order. */
 /* plan map layout: the starting item and books along the top row, then one row per prior work penalty
    (1, 3, 7, 15…). Each step sits under the middle of the two things it combines. */
-const MP={SP:136,GUT:80,ROW:196,LEAFH:66,BW:250,BH:136};
+const MP={SP:136,GUT:80,ROW:150,LEAFH:66,BW:250,BH:92};
 function planLayout(r){
   const stepOf=new Map();r.steps.forEach(s=>stepOf.set(s.L,s));
   const last=r.steps[r.steps.length-1],root={L:last.L,R:last.R},leaves=[],nodes=[];let maxRow=0;
@@ -695,8 +697,7 @@ function mapHTML(o,pl){
   const box=N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv),fin=!N.parent;
     return `<div class="abox${fin?' fin':''}" style="left:${N.x-BW/2}px;top:${rowTop(N.row)}px">
       ${fin?'<div class="finl">Finished item</div>':''}<div class="hd"><span>Step ${N.num}</span><span class="ec">Enchantment Cost: ${N.s.cost}</span></div>
-      <div class="row"><span class="s sL" title="${esc(L.text)}">${L.icon}</span><span class="plus">+</span><span class="s sR" title="${esc(R.text)}">${R.icon}</span><span class="arr"></span><span class="s sO" title="${esc(Z.text)}">${Z.icon}</span></div>
-      <div class="cap" title="${esc(L.text)}">L: ${esc(L.text)}</div><div class="cap" title="${esc(R.text)}">R: ${esc(R.text)}</div></div>`};
+      <div class="row"><span class="s sL" title="${esc(L.text)}">${L.icon}</span><span class="plus">+</span><span class="s sR" title="${esc(R.text)}">${R.icon}</span><span class="arr"></span><span class="s sO" title="${esc(Z.text)}">${Z.icon}</span></div></div>`};
   const rows=['Start'];for(let i=1;i<=lay.maxRow;i++)rows.push('Penalty '+(2**i-1));
   const rowl=rows.map((t,i)=>`<div class="rowl" style="top:${i?rowTop(i)+BH/2-8:24}px">${t}</div>`).join('');
   return {lay,title:`${o.type==='book'?'Enchanted Book':ITEMS[o.type].name} · ${r.steps.length} step${r.steps.length===1?'':'s'} · ${r.levels} level${r.levels===1?'':'s'}`,
@@ -1152,14 +1153,17 @@ function renderSaves(){
   const L=p.querySelector('#slist');
   for(const s of slots||[]){
     const r=document.createElement('div');r.className='slot';
-    r.innerHTML=`<div class="nm"><b></b><small></small></div><button data-a="load">Load</button><button data-a="over" title="Replace this save with the current bench">Save here</button><button data-a="del" class="${delArm===s.id?'warn':''}">${delArm===s.id?'Sure?':'Delete'}</button>`;
+    r.innerHTML=`<div class="nm"><b></b><small></small></div><button data-a="load" class="${delArm==='load:'+s.id?'warn':''}">${delArm==='load:'+s.id?'Sure?':'Load'}</button><button data-a="over" class="${delArm==='over:'+s.id?'warn':''}" title="Replace this save with the current bench">${delArm==='over:'+s.id?'Sure?':'Save here'}</button><button data-a="del" class="${delArm==='del:'+s.id?'warn':''}">${delArm==='del:'+s.id?'Sure?':'Delete'}</button>`;
+    const armed=delArm&&delArm.endsWith(':'+s.id)?delArm.split(':')[0]:null;
+    if(armed){const w=document.createElement('p');w.className='sure';w.textContent=armed==='load'?'Click Sure? to load this save. It replaces what is on the bench now (Undo can bring it back).':armed==='over'?'Click Sure? to overwrite this save with the current bench. The old save will be gone.':'Click Sure? to delete this save for good.';r.appendChild(w)}
     r.querySelector('b').textContent=s.name||'Untitled';
     r.querySelector('small').textContent=`${s.count||0} item${s.count===1?'':'s'} · ${s.xp||0} XP spent · ${s.savedAt?when(s.savedAt):''}`;
-    r.querySelector('[data-a=load]').onclick=()=>loadSlot(s);
-    r.querySelector('[data-a=over]').onclick=()=>writeSlot(s.id,s.name||'Untitled');
+    const arm=a=>{if(delArm!==a+':'+s.id){delArm=a+':'+s.id;renderSaves();return true}delArm=null;return false}; // first click asks, second click does it
+    r.querySelector('[data-a=load]').onclick=()=>{if(arm('load'))return;loadSlot(s)};
+    r.querySelector('[data-a=over]').onclick=()=>{if(arm('over'))return;writeSlot(s.id,s.name||'Untitled')};
     r.querySelector('[data-a=del]').onclick=async()=>{
-      if(delArm!==s.id){delArm=s.id;renderSaves();return}
-      delArm=null;try{await store.del(s.id);slots=slots.filter(x=>x!==s);toast(`Deleted "${s.name}"`)}catch{toast('Couldn\'t delete. Try again.',true)}renderSaves()};
+      if(arm('del'))return;
+      try{await store.del(s.id);slots=slots.filter(x=>x!==s);toast(`Deleted "${s.name}"`)}catch{toast('Couldn\'t delete. Try again.',true)}renderSaves()};
     L.appendChild(r);
   }
   $('sx').onclick=()=>{p.hidden=true;delArm=null};
