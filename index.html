@@ -183,38 +183,59 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .steps li{margin-bottom:8px}
 .steps small{color:var(--muted);font-size:12px}
 .li{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
-/* combine tree */
-.vtabs{display:flex;gap:4px;margin:10px 0 6px}
-.vtabs button{flex:1;background:#ffffff0a;border:1px solid var(--line);border-radius:5px;color:var(--ink);cursor:pointer;font-size:12px;padding:4px 6px}
-.vtabs button[aria-pressed=true]{background:#6a3aa6;border-color:#a77df0;color:#fff}
-.tree,.tree ul{list-style:none;margin:0;padding:0}
-.tree{margin-top:8px;font-size:12.5px}
-.tree ul{margin-left:9px}
-.tree li{position:relative}
-.tree ul>li{padding:4px 0 0 16px}
-.tree ul>li::before{content:'';position:absolute;left:0;top:0;width:13px;height:19px;border-left:1.5px solid #5a3d85;border-bottom:1.5px solid #5a3d85;border-bottom-left-radius:5px}
-.tree ul>li:not(:last-child)::after{content:'';position:absolute;left:0;top:19px;bottom:0;border-left:1.5px solid #5a3d85}
-.tn{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;padding:3px 7px 3px 4px;border:1px solid var(--line);border-radius:6px;background:#0d0a12}
-.tn.leaf{background:#ffffff08}
-.tn.root{border-color:#a77df0;background:#2a1748}
-.tn .li img,.tn .li svg{width:20px;height:20px}
-.tn em{color:var(--ench);font-style:normal}
-.tn .sl{display:inline-block;font:700 10px Monocraft,monospace;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 3px}
-.tn .cost{font:500 12px Monocraft,monospace;color:#80ff20;background:#80ff2014;border:1px solid #80ff2040;border-radius:4px;padding:0 5px;white-space:nowrap}
-.tn .stepn{font:700 11px Monocraft,monospace;color:#c9a8ff;white-space:nowrap}
-.tree .tsub{display:block;color:var(--muted);font-size:11px;margin:1px 0 0 2px}
-/* books needed */
-.needbar{display:flex;gap:6px;margin-top:10px}
-.needbar button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;font-size:13px;padding:7px 8px}
-.needbar button[aria-expanded=true]{border-color:#a77df0}
-.need{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0d0a12}
-.need h4{margin:0 0 6px;font:700 14px Monocraft,monospace;color:var(--book)}
-.need ul{list-style:none;margin:0;padding:0}
-.need li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
-.need li img{width:22px;height:22px}
-.need li .n{margin-left:auto;color:var(--muted);font-size:12px}
-.need .acts{display:flex;gap:6px;margin-top:8px}
-.need .acts button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;font-size:12px;padding:6px}
+/* anvil steps in the side panel */
+.amapbar{margin:10px 0 4px}
+.amapbar button,.keys .acts button{width:100%;background:var(--panel2);border:1px solid #a77df0;border-radius:6px;color:var(--ink);cursor:pointer;font-size:13px;padding:7px 8px}
+.asteps{list-style:none;margin:6px 0 0;padding:0}
+.asteps li{border:1px solid var(--line);border-radius:7px;background:#0d0a12;padding:6px 7px;margin-bottom:6px}
+.anv{display:flex;align-items:center;gap:5px}
+.anv i{font-style:normal;color:var(--muted);font:700 13px Monocraft,monospace}
+.anv .stepn{font:700 12px Monocraft,monospace;color:#c9a8ff;min-width:16px}
+.anv .cost{margin-left:auto;font:500 12px Monocraft,monospace;color:#80ff20;background:#80ff2014;border:1px solid #80ff2040;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.mslot{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737}
+.mslot img{width:24px;height:24px;image-rendering:pixelated}
+.asteps small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-top:4px}
+.asteps small b{color:var(--ink);font-weight:600}
+/* the anvil map: movable like the bench */
+.amap{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;background:var(--bg)}
+.amap[hidden]{display:none}
+.amhd{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:#14101b;flex-wrap:wrap}
+.amhd b{font:700 15px Monocraft,monospace;color:var(--name);margin-right:auto}
+.amhd button{background:var(--panel2);border:1px solid var(--line);border-radius:7px;color:var(--ink);cursor:pointer;padding:6px 10px;min-width:34px}
+.amhd #amz{min-width:56px}
+.amvp{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none;background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:32px 32px}
+.amvp.panning{cursor:grabbing}
+.amlayer{position:absolute;left:0;top:0;transform-origin:0 0}
+.amfoot{padding:6px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:#14101b}
+.alinks{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.alinks path{fill:none;stroke:#a77df0;stroke-width:3;stroke-linecap:round;opacity:.75}
+.abox{position:absolute;box-sizing:border-box;width:250px;height:136px;padding:6px 8px;background:#c6c6c6;border:2px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 2px #000,0 10px 24px #0009;color:#3f3f3f;font:11px/1.3 Monocraft,monospace}
+.abox.fin{box-shadow:0 0 0 2px #000,0 0 0 5px #a77df0,0 10px 24px #0009}
+.abox .finl{position:absolute;left:-2px;bottom:-30px;font:700 12px Monocraft,monospace;color:#c9a8ff;white-space:nowrap}
+.abox .hd{display:flex;justify-content:space-between;gap:6px;font-weight:700;white-space:nowrap}
+.abox .ec{color:#80ff20;text-shadow:1px 1px 0 #2a4a10}
+.abox .row{position:relative;height:50px;margin:5px 0 4px}
+.abox .s{position:absolute;top:2px;width:40px;height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737}
+.abox .s img{width:32px;height:32px;image-rendering:pixelated}
+.abox .sL{left:10px}.abox .sR{left:80px}.abox .sO{left:170px}
+.abox .plus{position:absolute;left:56px;top:10px;font:700 20px Monocraft,monospace;color:#3f3f3f}
+.abox .arr{position:absolute;left:128px;top:15px;width:30px;height:14px;background:#8b8b8b;clip-path:polygon(0 30%,62% 30%,62% 0,100% 50%,62% 100%,62% 70%,0 70%)}
+.abox .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3f3f3f}
+/* books needed for everything on the bench */
+#needAllBtn{white-space:nowrap}
+.nbox{width:min(620px,100%)}
+.nbox .meta b{color:var(--ink)}.nbox .meta b.g{color:#80ff20}
+.ntot{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+.ntot li{display:flex;align-items:center;gap:7px;font-size:13px;padding:3px 0}
+.ntot li img{width:22px;height:22px}
+.ntot li b{margin-left:auto;font:500 13px Monocraft,monospace;color:#80ff20}
+.nper{border-top:1px solid var(--line);padding:7px 0}
+.nper .nh{display:flex;align-items:center;gap:7px;font-size:13px}
+.nper .nh img{width:22px;height:22px}
+.nper .nh span{margin-left:auto;font:500 12px Monocraft,monospace;color:#80ff20}
+.nchips{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0 29px}
+.nchips span{font-size:12px;color:var(--ench);background:#ffffff0a;border:1px solid var(--line);border-radius:4px;padding:1px 6px}
+.keys .acts{display:flex;gap:6px;margin-top:12px}
 .li img{width:18px;height:18px;image-rendering:pixelated;flex-shrink:0}
 .li em{font-style:normal;color:var(--ench)}
 .note{font-size:11px;color:var(--muted);margin:4px 0 8px}
@@ -250,7 +271,7 @@ h1{font-size:22px;display:inline}
     <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence). Font: <a href="https://github.com/IdreesInc/Monocraft" target="_blank" rel="noopener">Monocraft</a> by Idrees Hassan (<a href="fonts/Monocraft-OFL.txt" target="_blank" rel="noopener">SIL Open Font Licence</a>).</p>
   </aside>
   <main class="bench" id="bench">
-    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn" title="Save / Load (Ctrl+S)">Save / Load</button><button id="keysBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button><span class="xp" id="xp"></span><span class="selinfo" id="selinfo" hidden></span></div>
+    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn" title="Save / Load (Ctrl+S)">Save / Load</button><button id="needAllBtn" title="Books needed for every item on the bench (B)">📖 Books</button><button id="keysBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button><span class="xp" id="xp"></span><span class="selinfo" id="selinfo" hidden></span></div>
     <div class="layer" id="layer"></div>
     <div class="layer dlayer" id="dlayer"></div>
     <div class="marquee" id="marquee" hidden></div>
@@ -261,6 +282,9 @@ h1{font-size:22px;display:inline}
     <div class="toast" id="toast"></div>
     <div class="insp" id="insp" hidden></div>
     <div class="keys" id="keys" hidden role="dialog" aria-label="Keyboard shortcuts"></div>
+    <div class="keys" id="needall" hidden role="dialog" aria-label="Books needed"></div>
+    <div class="amap" id="amap" hidden role="dialog" aria-label="Anvil map"><div class="amhd"><b id="amtitle"></b><button id="amout" aria-label="Zoom out">−</button><button id="amz" title="Back to 100%">100%</button><button id="amin" aria-label="Zoom in">+</button><button id="amfit">Fit</button><button id="amx" aria-label="Close">× Close</button></div>
+      <div class="amvp" id="amvp"><div class="amlayer" id="amlayer"></div></div><div class="amfoot">Do the steps from top to bottom. Drag to move around, scroll to zoom. Esc closes.</div></div>
   </main>
 </div>
 <script>
@@ -607,25 +631,89 @@ function leafText(c,o,lv){
   return `<span class="li">${ic}<span><b>${esc(nm)}</b>${en.length?' <em>('+en.map(k=>esc(label(k,lv[k]))).join(', ')+')</em>':''}</span></span>`;
 }
 const fmt=n=>Number(n).toLocaleString('en-US');
-let orderView='tree',booksOpen=false;
-/* the combine order as a tree: the finished item at the top, each anvil step splits into its left (target) and right (sacrifice) inputs */
-function orderTree(r,o,lv){
-  const stepOf=new Map();r.steps.forEach((s,i)=>stepOf.set(s.L,{s,i}));
-  const last=r.steps[r.steps.length-1];
-  const node=(n,slot,root)=>{
-    const sl=slot?`<span class="sl" title="${slot==='L'?'Left anvil slot (the one being upgraded)':'Right anvil slot (used up)'}">${slot}</span>`:'';
-    if(n.I!==undefined)return `<li><span class="tn leaf">${sl}${leafText(n,o,lv)}</span></li>`;
-    const st=stepOf.get(n.L);if(!st)return '';
-    const {s,i}=st;
-    return `<li><span class="tn${root?' root':''}">${sl}<span class="stepn">Step ${i+1}</span>${leafText(n,o,lv)}<span class="cost" title="${fmt(s.xp)} XP">${s.cost} lvl</span></span>`+
-      (root?`<span class="tsub">Finished · prior work penalty ${s.work}</span>`:'')+
-      `<ul>${node(n.L,'L')}${node(n.R,'R')}</ul></li>`;
-  };
-  return `<ul class="tree">${node({L:last.L,R:last.R},'',true)}</ul>
-    <p class="note">Read it from the bottom up. Do the lowest steps first. In each step, <b>L</b> goes in the anvil's left slot and <b>R</b> in the right.</p>`;
+let booksOpen=false;
+/* what sits in one anvil slot: the item (if the item is in this part of the tree) or a book, plus its enchantments */
+function nodeInfo(n,o,lv){
+  const leaves=[];(function walk(x){if(x.I!==undefined)leaves.push(x.I);else{walk(x.L);walk(x.R)}})(n);
+  const en=leaves.filter(k=>k in EO_ID),item=leaves.length>en.length&&o.type!=='book';
+  const name=item?ITEMS[o.type].name:'Book',ench=en.map(k=>label(k,lv[k]));
+  return {item,name,ench,icon:item?iconOf(o):img('enchanted_book'),text:name+(ench.length?' ('+ench.join(', ')+')':'')};
 }
-// one single-enchantment book per pick (for a book target, one of them is the book you start from)
-const booksNeeded=(o,pl)=>pl.list.map(([k,l])=>[k,l]);
+/* lay the merge tree out top to bottom: the first anvil steps at the top, the finished item at the bottom.
+   Every step sits directly below the steps that make its inputs, so reading row by row is always a valid order. */
+const AB={W:250,H:136,GAP:26,ROW:196};
+function planLayout(r){
+  const stepOf=new Map();r.steps.forEach(s=>stepOf.set(s.L,s));
+  const last=r.steps[r.steps.length-1],root={L:last.L,R:last.R},inner=n=>n.I===undefined,wOf=new Map();
+  const width=n=>{const k=[n.L,n.R].filter(inner);const w=Math.max(AB.W,k.reduce((a,c)=>a+width(c),0)+AB.GAP*Math.max(0,k.length-1));wOf.set(n,w);return w};
+  width(root);
+  const nodes=[];let maxD=0;
+  const place=(n,left,d,side,parent)=>{
+    const w=wOf.get(n),N={n,s:stepOf.get(n.L),d,x:left+(w-AB.W)/2,side,parent};nodes.push(N);maxD=Math.max(maxD,d);
+    const k=[['L',n.L],['R',n.R]].filter(([,c])=>inner(c)),kw=k.reduce((a,[,c])=>a+wOf.get(c),0)+AB.GAP*Math.max(0,k.length-1);
+    let x=left+(w-kw)/2;for(const [sd,c] of k){place(c,x,d+1,sd,N);x+=wOf.get(c)+AB.GAP}
+    return N};
+  place(root,0,0,null,null);
+  nodes.forEach(N=>N.y=(maxD-N.d)*AB.ROW);
+  nodes.sort((a,b)=>a.y-b.y||a.x-b.x);nodes.forEach((N,i)=>N.num=i+1);
+  return {nodes,w:wOf.get(root),h:maxD*AB.ROW+AB.H+30,root:nodes[nodes.length-1]};
+}
+const mslot=(info,cls='')=>`<span class="mslot ${cls}" title="${esc(info.text)}">${info.icon}</span>`;
+/* compact anvil rows for the side panel, in the same top-to-bottom order as the map */
+function stepRows(lay,o,lv){
+  return `<ol class="asteps">${lay.nodes.map(N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv);
+    return `<li><div class="anv"><span class="stepn">${N.num}</span>${mslot(L)}<i>+</i>${mslot(R)}<i>→</i>${mslot(Z,'out')}<span class="cost" title="${fmt(N.s.xp)} XP · prior work penalty afterwards: ${N.s.work}">${N.s.cost} lvl</span></div>
+      <small><b>Left:</b> ${esc(L.text)}<br><b>Right:</b> ${esc(R.text)}</small></li>`}).join('')}</ol>`;
+}
+/* the big anvil map: a movable, zoomable view of the whole plan */
+const am={z:1,x:0,y:0,lay:null};
+function openAnvilMap(o,pl){
+  const r=pl.res,lay=planLayout(r),lv=pl.sel;am.lay=lay;
+  const line=N=>{const P=N.parent;if(!P)return '';const x1=N.x+200,y1=N.y+AB.H,x2=P.x+(N.side==='L'?40:110),y2=P.y,my=(y1+y2)/2;
+    return `<path d="M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}"/>`};
+  const box=N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv),fin=!N.parent;
+    return `<div class="abox${fin?' fin':''}" style="left:${N.x}px;top:${N.y}px">
+      ${fin?'<div class="finl">Finished item</div>':''}<div class="hd"><span>Step ${N.num}</span><span class="ec">Enchantment Cost: ${N.s.cost}</span></div>
+      <div class="row"><span class="s sL" title="${esc(L.text)}">${L.icon}</span><span class="plus">+</span><span class="s sR" title="${esc(R.text)}">${R.icon}</span><span class="arr"></span><span class="s sO" title="${esc(Z.text)}">${Z.icon}</span></div>
+      <div class="cap" title="${esc(L.text)}">L: ${esc(L.text)}</div><div class="cap" title="${esc(R.text)}">R: ${esc(R.text)}</div></div>`};
+  $('amtitle').textContent=`${o.type==='book'?'Enchanted Book':ITEMS[o.type].name} · ${r.steps.length} step${r.steps.length===1?'':'s'} · ${r.levels} level${r.levels===1?'':'s'}`;
+  $('amlayer').innerHTML=`<svg class="alinks" width="${lay.w}" height="${lay.h}" viewBox="0 0 ${lay.w} ${lay.h}">${lay.nodes.map(line).join('')}</svg>${lay.nodes.map(box).join('')}`;
+  $('amap').hidden=false;amFit();
+}
+function amApply(){$('amlayer').style.transform=`translate(${am.x}px,${am.y}px) scale(${am.z})`;$('amz').textContent=Math.round(am.z*100)+'%'}
+function amZoomAt(z,sx,sy){z=Math.min(2.5,Math.max(.2,z));const wx=(sx-am.x)/am.z,wy=(sy-am.y)/am.z;am.z=z;am.x=sx-wx*z;am.y=sy-wy*z;amApply()}
+function amFit(){const vp=$('amvp'),W=vp.clientWidth-40,H=vp.clientHeight-40,l=am.lay;if(!l)return;
+  am.z=Math.min(1.3,Math.max(.2,Math.min(W/l.w,H/l.h)));am.x=(vp.clientWidth-l.w*am.z)/2;am.y=Math.max(20,(vp.clientHeight-l.h*am.z)/2);amApply()}
+const closeAnvilMap=()=>{$('amap').hidden=true};
+/* books needed for every tool on the bench, using each tool's picks in the best-order panel (or its current enchantments) */
+function allNeeds(){
+  const tools=state.items.filter(i=>i.type!=='book'),per=[],tot=new Map();
+  for(const o of tools){const pl=planFor(o);if(pl.res===undefined||pl.mode!==optMode)runPlan(o,pl);
+    const list=pl.list||[];per.push({o,list,res:pl.res});
+    for(const [k,l] of list){const key=k+':'+l;tot.set(key,(tot.get(key)||0)+1)}}
+  const totals=[...tot].map(([key,n])=>{const [k,l]=key.split(':');return {k,l:+l,n}}).sort((a,b)=>b.n-a.n||E[a.k].name.localeCompare(E[b.k].name)||b.l-a.l);
+  return {per,totals,books:totals.reduce((a,t)=>a+t.n,0)};
+}
+function renderNeedAll(){
+  const {per,totals,books}=allNeeds(),withPicks=per.filter(p=>p.list.length),levels=withPicks.reduce((a,p)=>a+(p.res?p.res.levels:0),0),blocked=withPicks.filter(p=>p.res===null).length;
+  $('needall').innerHTML=`<div class="kbox nbox"><button class="kx" id="nax" aria-label="Close">×</button><h2>Books needed</h2>
+    ${!per.length?'<p class="meta">Put some tools or armor on the bench first.</p>':!withPicks.length?'<p class="meta">None of the tools on the bench have enchantments picked yet. Select one and pick enchantments in the best-order panel.</p>':`
+    <p class="meta">For ${withPicks.length} item${withPicks.length===1?'':'s'} on the bench: <b>${books} book${books===1?'':'s'}</b>${levels?`, about <b class="g">${levels} levels</b> using the best order`:''}${blocked?` (${blocked} can't be made: Too Expensive)`:''}. Each book carries one enchantment.</p>
+    <h3>All together</h3><ul class="ntot">${totals.map(t=>`<li>${img('enchanted_book')}<span>${esc(label(t.k,t.l))}</span><b>×${t.n}</b></li>`).join('')}</ul>
+    <h3>By item</h3>${withPicks.map(p=>`<div class="nper"><div class="nh">${iconOf(p.o)}<b>${esc(ITEMS[p.o.type].name)}</b><span>${p.res?p.res.levels+' lvl':p.res===null?'Too Expensive':''}</span></div><div class="nchips">${p.list.map(([k,l])=>`<span>${esc(label(k,l))}</span>`).join('')}</div></div>`).join('')}
+    <div class="acts"><button id="nacopy">Copy list</button><button id="naadd">Put all ${books} books on the bench</button></div>
+    <p class="knote">Uses each item's picks in the best-order panel. An item you haven't opened yet counts its current enchantments.</p>`}</div>`;
+  $('nax').onclick=()=>toggleNeedAll(false);
+  const c=$('nacopy');if(c)c.onclick=async()=>{
+    const txt=`Books needed (${books}):\n`+totals.map(t=>`- ${label(t.k,t.l)} x${t.n}`).join('\n')+'\n\nBy item:\n'+withPicks.map(p=>`${ITEMS[p.o.type].name}: `+p.list.map(([k,l])=>label(k,l)).join(', ')).join('\n');
+    try{await navigator.clipboard.writeText(txt);toast('Copied the list')}catch{toast('Couldn\'t copy here. Select the list and copy it instead.',true)}};
+  const a=$('naadd');if(a)a.onclick=()=>{
+    save();const vx=-panX/zoom+30/zoom,vy=(barBottom()+10-panY)/zoom,made=[];let i=0;
+    for(const t of totals)for(let j=0;j<t.n;j++,i++)made.push(mk('book',[[t.k,t.l]],vx+(i%4)*215,vy+Math.floor(i/4)*68,0));
+    state.items.push(...made);pickSet(made.map(b=>b.uid));toggleNeedAll(false);renderAll();
+    toast(`Added ${made.length} book${made.length===1?'':'s'}. They're selected, so you can drag them together.`)};
+}
+function toggleNeedAll(on){const k=$('needall');on=on??k.hidden;if(on){renderNeedAll();k.hidden=false;$('nax').focus()}else k.hidden=true}
 function renderInsp(){
   const p=$('insp'),o=state.items.find(i=>i.uid===sel);
   if(!o){p.hidden=true;return}
@@ -640,14 +728,10 @@ function renderInsp(){
   else if(r===null)out=`<p class="nores">No solution found. Every order hits Too Expensive (40+ levels) at some step.</p>`;
   else if(r){
     out=`<div class="total"><span>Total cost</span><b>${r.levels} level${r.levels===1?'':'s'}</b><small>${r.minXp!==r.maxXp?fmt(r.minXp)+'–':''}${fmt(r.maxXp)} XP · ends with prior work penalty ${r.work}</small></div>`;
-    const need=booksNeeded(o,pl);
-    const needHtml=booksOpen?`<div class="need" id="needbox"><h4>${need.length} enchanted book${need.length===1?'':'s'} needed</h4><ul>${need.map(([k,l])=>`<li>${img('enchanted_book')}<span>${esc(label(k,l))}</span><span class="n">1 book</span></li>`).join('')}</ul>
-      ${o.type!=='book'?`<p class="note">Plus one ${esc(ITEMS[o.type].name)} with no enchantments and no prior work.</p>`:'<p class="note">Each one is a single-enchantment book.</p>'}
-      <div class="acts"><button id="ncopy">Copy list</button><button id="nadd">Put these books on the bench</button></div></div>`:'';
-    out+=r.steps.length?`<div class="vtabs" role="group" aria-label="Show the order as"><button data-v="tree" aria-pressed="${orderView==='tree'}">Tree</button><button data-v="list" aria-pressed="${orderView==='list'}">Step list</button></div>`:'';
-    out+=orderView==='tree'&&r.steps.length?orderTree(r,o,pl.sel):`<ol class="steps">${r.steps.map(s=>`<li><div>Combine ${leafText(s.L,o,pl.sel)} with ${leafText(s.R,o,pl.sel)}</div><small>Cost: ${s.cost} level${s.cost===1?'':'s'} (${fmt(s.xp)} XP), prior work penalty: ${s.work} level${s.work===1?'':'s'}</small></li>`).join('')}</ol>`;
+    if(r.steps.length){const lay=planLayout(r);
+      out+=`<div class="amapbar"><button id="openmap">🗺 Open anvil map</button></div>`+stepRows(lay,o,pl.sel)+
+        `<p class="note">Do the steps from top to bottom. <b>Left</b> goes in the anvil's left slot (the one being upgraded), <b>Right</b> in the right slot (used up).</p>`}
     out+=`${r.minXp!==r.maxXp?'<p class="note">The lower XP figure assumes you start each step with exactly enough levels; the higher one is for doing every step in one go from the total.</p>':''}
-    <div class="needbar"><button id="needbtn" aria-expanded="${booksOpen}">📖 Books needed (${need.length})</button></div>${needHtml}
     <button class="build" id="build">Make this ${esc(o.type==='book'?'book':ITEMS[o.type].name)} on the bench (+${r.levels} levels)</button>`;
   }
   p.innerHTML=`<button class="x" id="ix" aria-label="Close">×</button><h2>${esc(nameOf(o))}</h2>
@@ -667,17 +751,7 @@ function renderInsp(){
       for(const c of Object.keys(pl.sel))if(conflicts(c,k))delete pl.sel[c];pl.sel[k]=l}
     pl.res=undefined;const st=p.scrollTop;renderInsp();p.scrollTop=st});
   const oc=$('oclr');if(oc)oc.onclick=()=>{pl.sel={};pl.res=undefined;renderInsp()};
-  const keep=f=>()=>{const st=p.scrollTop;f();renderInsp();p.scrollTop=st};
-  p.querySelectorAll('[data-v]').forEach(b=>b.onclick=keep(()=>{orderView=b.dataset.v}));
-  const nb=$('needbtn');if(nb)nb.onclick=()=>{booksOpen=!booksOpen;const st=p.scrollTop;renderInsp();p.scrollTop=st;if(booksOpen)$('needbox')?.scrollIntoView({block:'nearest'})};
-  const nc=$('ncopy');if(nc)nc.onclick=async()=>{
-    const need=booksNeeded(o,pl),txt=`Books for ${o.type==='book'?'an enchanted book':ITEMS[o.type].name}:\n`+need.map(([k,l])=>'- '+label(k,l)).join('\n');
-    try{await navigator.clipboard.writeText(txt);toast('Copied the list')}catch{toast('Couldn\'t copy here. Select the list and copy it instead.',true)}};
-  const na=$('nadd');if(na)na.onclick=()=>{
-    const need=booksNeeded(o,pl);save();
-    const books=need.map(([k,l],i)=>mk('book',[[k,l]],o.x+(i%3)*210,o.y+110+Math.floor(i/3)*70,0));
-    state.items.push(...books);pickSet(books.map(b=>b.uid));renderAll();
-    toast(`Added ${books.length} book${books.length===1?'':'s'}. They're selected, so you can drag them together.`)};
+  const om=$('openmap');if(om)om.onclick=()=>openAnvilMap(o,pl);
   const bd=$('build');if(bd)bd.onclick=()=>{
     const n=mk(o.type,pl.list.map(([k,l])=>[k,l]),o.x+30,o.y+40,r.work);n.spent=r.levels;
     spawn(n,o.x+30,o.y+40);state.xp=(state.xp||0)+r.levels;renderAll();toast(`Made it in ${r.steps.length} anvil step${r.steps.length===1?'':'s'} for ${r.levels} levels`)};
@@ -1057,7 +1131,7 @@ const KEYS=[
   ['Everyday',[[['Ctrl','Z'],'Undo'],[['/'],['Ctrl','F'],'Jump to the search box'],[['Esc'],'Close panels, clear the search, deselect'],[['Delete'],['Backspace'],'Throw the selected items in the Trash'],[['Ctrl','D'],'Duplicate the selected items']]],
   ['Selecting',[[['Ctrl','click'],['Shift','click'],'Add or remove one item from the selection'],[['drag'],'Drag on empty space to draw a box around items'],[['Ctrl','drag'],'Box-select and keep what\'s already selected'],[['Ctrl','A'],'Select everything on the bench']]],
   ['View',[[['+'],['−'],'Zoom in / out'],[['0'],'Back to 100%'],[['F'],'Fit everything on screen'],[['←','↑','→','↓'],'Move around (hold Shift to go faster)'],[['Right-drag'],['Space','drag'],'Move around']]],
-  ['Enchanting',[[['Enter'],'Build the selected item in the best order'],[['G'],'Put the selected items in the grindstone'],[['Tab'],'Switch between Items and Enchanted books']]],
+  ['Enchanting',[[['Enter'],'Build the selected item in the best order'],[['G'],'Put the selected items in the grindstone'],[['Tab'],'Switch between Items and Enchanted books'],[['B'],'Books needed for everything on the bench'],[['M'],'Open the anvil map for the selected item']]],
   ['Saving',[[['Ctrl','S'],'Open Save / Load, ready to name a save'],[['Ctrl','O'],'Open a save file']]],
   ['Help',[[['?'],'Show or hide this list']]]];
 function renderKeys(){
@@ -1069,6 +1143,22 @@ function renderKeys(){
 }
 function toggleKeys(on){const k=$('keys');on=on??k.hidden;if(on){renderKeys();k.hidden=false;$('kx').focus()}else k.hidden=true}
 $('keysBtn').onclick=()=>toggleKeys();
+$('needAllBtn').onclick=()=>toggleNeedAll();
+$('needall').addEventListener('pointerdown',e=>{if(e.target.id==='needall')toggleNeedAll(false)});
+/* anvil map: drag to move, wheel / pinch to zoom */
+{const vp=$('amvp'),mid=()=>[vp.clientWidth/2,vp.clientHeight/2],pts=new Map();let last=null,pin=null;
+  $('amx').onclick=closeAnvilMap;$('amfit').onclick=amFit;$('amz').onclick=()=>amZoomAt(1,...mid());
+  $('amin').onclick=()=>amZoomAt(am.z*1.2,...mid());$('amout').onclick=()=>amZoomAt(am.z/1.2,...mid());
+  vp.addEventListener('wheel',e=>{e.preventDefault();const b=vp.getBoundingClientRect(),dy=e.deltaMode===1?e.deltaY*16:e.deltaY;amZoomAt(am.z*Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+  vp.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{vp.setPointerCapture(e.pointerId)}catch{}
+    if(pts.size===1)last=[e.clientX,e.clientY];else if(pts.size===2){const [a,c]=[...pts.values()];pin={d:Math.hypot(a[0]-c[0],a[1]-c[1])}}
+    vp.classList.add('panning')});
+  vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size>=2&&pin){const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]),b=vp.getBoundingClientRect();amZoomAt(am.z*d/(pin.d||d),(a[0]+c[0])/2-b.left,(a[1]+c[1])/2-b.top);pin.d=d;return}
+    if(!last)return;am.x+=e.clientX-last[0];am.y+=e.clientY-last[1];last=[e.clientX,e.clientY];amApply()});
+  const up=e=>{pts.delete(e.pointerId);pin=null;last=pts.size?[...pts.values()][0]:null;if(!pts.size)vp.classList.remove('panning')};
+  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  new ResizeObserver(()=>{if(!$('amap').hidden)amApply()}).observe(vp);}
 $('keys').addEventListener('pointerdown',e=>{if(e.target.id==='keys')toggleKeys(false)});
 const selObj=()=>state.items.find(i=>i.uid===sel);
 let spaceDown=false;
@@ -1079,6 +1169,8 @@ addEventListener('keydown',e=>{
   const stop=()=>{e.preventDefault();e.stopPropagation()};
   if(k==='Escape'){
     if(!$('keys').hidden){toggleKeys(false);return stop()}
+    if(!$('needall').hidden){toggleNeedAll(false);return stop()}
+    if(!$('amap').hidden){closeAnvilMap();return stop()}
     if(!$('savep').hidden){$('savep').hidden=true;delArm=null;return stop()}
     if(t===$('q')&&$('q').value){$('q').value='';$('q').oninput();return stop()}
     if(inBox){t.blur();return stop()}
@@ -1097,10 +1189,19 @@ addEventListener('keydown',e=>{
     return;
   }
   if(inBox||e.altKey)return;
+  if(!$('amap').hidden){ // the anvil map is open: only its own keys
+    const vp=$('amvp'),m=[vp.clientWidth/2,vp.clientHeight/2];
+    if(k==='+'||k==='='){stop();amZoomAt(am.z*1.2,...m)}else if(k==='-'||k==='_'){stop();amZoomAt(am.z/1.2,...m)}
+    else if(k==='0'){stop();amZoomAt(1,...m)}else if(k.toLowerCase()==='f'){stop();amFit()}
+    else if({ArrowLeft:1,ArrowRight:1,ArrowUp:1,ArrowDown:1}[k]){stop();const st=e.shiftKey?240:60;am.x+=k==='ArrowLeft'?st:k==='ArrowRight'?-st:0;am.y+=k==='ArrowUp'?st:k==='ArrowDown'?-st:0;amApply()}
+    return}
+  if(!$('needall').hidden&&k.toLowerCase()!=='b')return;
   if(!$('keys').hidden&&k!=='?')return; // the cheat-sheet is open: only ? and Esc
   if(k===' '){if(!onBtn){stop();if(!spaceDown){spaceDown=true;bench.classList.add('spacepan')}}return}
   if(k==='Enter'){if(onBtn)return;const b=$('build');if(sel!==null&&b&&!b.disabled){stop();b.click()}else if(sel!==null){toast('Pick enchantments in the panel first',true)}else if(picked.size>1){toast('Select just one item to build it',true)}return}
   if(k==='?'){stop();toggleKeys();return}
+  if(k.toLowerCase()==='b'&&!e.shiftKey){stop();toggleKeys(false);toggleNeedAll();return}
+  if(k.toLowerCase()==='m'){const om=$('openmap');stop();if(om)om.click();else toast('Select an item with picked enchantments first',true);return}
   if(k==='/'){stop();$('q').focus();$('q').select();return}
   if(k==='Delete'||k==='Backspace'){const objs=pickedObjs();if(!objs.length)return;stop();removeMany(objs);return}
   if(k==='+'||k==='='){stop();zoomAt(zoom*1.2,...mid());return}
