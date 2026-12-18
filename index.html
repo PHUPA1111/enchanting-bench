@@ -217,19 +217,19 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .amlayer{position:absolute;left:0;top:0;transform-origin:0 0}
 .amfoot{padding:6px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:#14101b}
 .alinks{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.alinks path{fill:none;stroke:#a77df0;stroke-width:3;stroke-linecap:round;opacity:.75}
-.abox{position:absolute;box-sizing:border-box;width:250px;height:136px;padding:6px 8px;background:#c6c6c6;border:2px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 2px #000,0 10px 24px #0009;color:#3f3f3f;font:11px/1.3 Monocraft,monospace}
-.abox.fin{box-shadow:0 0 0 2px #000,0 0 0 5px #a77df0,0 10px 24px #0009}
-.abox .finl{position:absolute;left:-2px;bottom:-30px;font:700 12px Monocraft,monospace;color:#c9a8ff;white-space:nowrap}
-.abox .hd{display:flex;justify-content:space-between;gap:6px;font-weight:700;white-space:nowrap}
-.abox .ec{color:#80ff20;text-shadow:1px 1px 0 #2a4a10}
-.abox .row{position:relative;height:50px;margin:5px 0 4px}
-.abox .s{position:absolute;top:2px;width:40px;height:40px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737}
-.abox .s img{width:32px;height:32px;image-rendering:pixelated}
-.abox .sL{left:10px}.abox .sR{left:80px}.abox .sO{left:170px}
-.abox .plus{position:absolute;left:56px;top:10px;font:700 20px Monocraft,monospace;color:#3f3f3f}
-.abox .arr{position:absolute;left:128px;top:15px;width:30px;height:14px;background:#8b8b8b;clip-path:polygon(0 30%,62% 30%,62% 0,100% 50%,62% 100%,62% 70%,0 70%)}
-.abox .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#3f3f3f}
+.alinks path{fill:none;stroke-width:2.5;stroke-linejoin:round}
+.alinks .pL{stroke:#3fa27f}.alinks .pR{stroke:#8a72d6}.alinks .pm{stroke:#6b6390}
+.ml{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.ml .ic img{width:32px;height:32px;image-rendering:pixelated;display:block}
+.ml .nm{font:700 11px/1.2 Monocraft,monospace;color:var(--ink);max-width:100%;padding:0 3px}
+.mn{position:absolute;box-sizing:border-box;height:38px;display:flex;align-items:center;gap:6px;padding:0 8px 0 0;background:#0f1a17;border:1.5px solid #3fa27f;border-radius:4px;box-shadow:0 4px 12px #0008}
+.mn .num{align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:20px;font:700 12px Monocraft,monospace;color:#3fa27f;border-right:1.5px solid #3fa27f;background:#3fa27f1a}
+.mn .ic img{width:24px;height:24px;image-rendering:pixelated;display:block}
+.mn .c{font:700 14px Monocraft,monospace;color:#80ff20;margin-left:auto}
+.rowl{position:absolute;left:4px;font:700 10px Monocraft,monospace;color:var(--muted);white-space:nowrap;opacity:.8}
+.mres{position:absolute;width:120px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.mres img{width:44px;height:44px;image-rendering:pixelated;filter:drop-shadow(0 0 8px #a77df088)}
+.mres b{font:700 13px Monocraft,monospace;color:var(--ink);letter-spacing:.06em}
 /* books needed for everything on the bench */
 #needAllBtn{white-space:nowrap}
 .nbox{width:min(620px,100%)}
@@ -650,23 +650,22 @@ function nodeInfo(n,o,lv){
 }
 /* lay the merge tree out top to bottom: the first anvil steps at the top, the finished item at the bottom.
    Every step sits directly below the steps that make its inputs, so reading row by row is always a valid order. */
-const AB={W:250,H:136,GAP:26,ROW:196};
+/* plan map layout: the starting item and books along the top row, then one row per prior work penalty
+   (1, 3, 7, 15…). Each step sits under the middle of the two things it combines. */
+const MP={SP:104,GUT:78,ROW:92,LEAFH:66,NH:38,NW:92};
 function planLayout(r){
   const stepOf=new Map();r.steps.forEach(s=>stepOf.set(s.L,s));
-  const last=r.steps[r.steps.length-1],root={L:last.L,R:last.R},inner=n=>n.I===undefined,wOf=new Map();
-  const width=n=>{const k=[n.L,n.R].filter(inner);const w=Math.max(AB.W,k.reduce((a,c)=>a+width(c),0)+AB.GAP*Math.max(0,k.length-1));wOf.set(n,w);return w};
-  width(root);
-  const nodes=[];let maxD=0;
-  const place=(n,left,d,side,parent)=>{
-    const w=wOf.get(n),N={n,s:stepOf.get(n.L),d,x:left+(w-AB.W)/2,side,parent};nodes.push(N);maxD=Math.max(maxD,d);
-    const k=[['L',n.L],['R',n.R]].filter(([,c])=>inner(c)),kw=k.reduce((a,[,c])=>a+wOf.get(c),0)+AB.GAP*Math.max(0,k.length-1);
-    let x=left+(w-kw)/2;for(const [sd,c] of k){place(c,x,d+1,sd,N);x+=wOf.get(c)+AB.GAP}
-    return N};
-  place(root,0,0,null,null);
-  nodes.forEach(N=>N.y=(maxD-N.d)*AB.ROW);
-  nodes.sort((a,b)=>a.y-b.y||a.x-b.x);nodes.forEach((N,i)=>N.num=i+1);
-  return {nodes,w:wOf.get(root),h:maxD*AB.ROW+AB.H+30,root:nodes[nodes.length-1]};
+  const last=r.steps[r.steps.length-1],root={L:last.L,R:last.R},leaves=[],nodes=[];let maxRow=0;
+  const walk=(n,side,parent)=>{
+    if(n.I!==undefined){const Lf={n,leaf:true,side,parent,row:0,x:MP.GUT+(leaves.length+.5)*MP.SP};leaves.push(Lf);return Lf}
+    const s=stepOf.get(n.L),N={n,s,side,parent,row:Math.max(1,Math.round(Math.log2(s.work+1)))};
+    N.kids=[walk(n.L,'L',N),walk(n.R,'R',N)];N.x=(N.kids[0].x+N.kids[1].x)/2;maxRow=Math.max(maxRow,N.row);nodes.push(N);return N};
+  const top=walk(root,null,null);
+  nodes.sort((a,b)=>a.row-b.row||a.x-b.x);nodes.forEach((N,i)=>N.num=i+1);
+  const rowTop=row=>row*MP.ROW+12,resTop=rowTop(maxRow)+MP.NH+30;
+  return {leaves,nodes,root:top,maxRow,rowTop,resTop,w:MP.GUT+leaves.length*MP.SP+10,h:resTop+70};
 }
+const shortItem=t=>ITEMS[t].name.replace(/^(Wooden|Stone|Iron|Golden|Diamond|Netherite|Leather|Chainmail|Copper)\s+/,'');
 const mslot=(info,cls='')=>`<span class="mslot ${cls}" title="${esc(info.text)}">${info.icon}</span>`;
 /* compact anvil rows for the side panel, in the same top-to-bottom order as the map */
 function stepRows(lay,o,lv){
@@ -677,16 +676,22 @@ function stepRows(lay,o,lv){
 /* the big anvil map: a movable, zoomable view of the whole plan */
 /* the anvil map's HTML, shared by the side panel and the full-screen view */
 function mapHTML(o,pl){
-  const r=pl.res,lay=planLayout(r),lv=pl.sel;
-  const line=N=>{const P=N.parent;if(!P)return '';const x1=N.x+200,y1=N.y+AB.H,x2=P.x+(N.side==='L'?40:110),y2=P.y,my=(y1+y2)/2;
-    return `<path d="M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}"/>`};
-  const box=N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv),fin=!N.parent;
-    return `<div class="abox${fin?' fin':''}" style="left:${N.x}px;top:${N.y}px">
-      ${fin?'<div class="finl">Finished item</div>':''}<div class="hd"><span>Step ${N.num}</span><span class="ec">Enchantment Cost: ${N.s.cost}</span></div>
-      <div class="row"><span class="s sL" title="${esc(L.text)}">${L.icon}</span><span class="plus">+</span><span class="s sR" title="${esc(R.text)}">${R.icon}</span><span class="arr"></span><span class="s sO" title="${esc(Z.text)}">${Z.icon}</span></div>
-      <div class="cap" title="${esc(L.text)}">L: ${esc(L.text)}</div><div class="cap" title="${esc(R.text)}">R: ${esc(R.text)}</div></div>`};
+  const r=pl.res,lay=planLayout(r),lv=pl.sel,{rowTop}=lay;
+  const bottom=N=>N.leaf?MP.LEAFH:rowTop(N.row)+MP.NH;
+  let paths='';
+  for(const N of lay.nodes){const bus=rowTop(N.row)-14;
+    for(const c of N.kids)paths+=`<path class="p${c.side}" d="M${c.x} ${bottom(c)} V${bus} H${N.x}"/>`;
+    paths+=`<path class="pm" d="M${N.x} ${bus} V${rowTop(N.row)}"/>`}
+  const fin=lay.root;paths+=`<path class="pm" d="M${fin.x} ${bottom(fin)} V${lay.resTop}"/>`;
+  const leaf=Lf=>{const k=Lf.n.I,isB=k in EO_ID,name=isB?label(k,lv[k]):shortItem(o.type),full=isB?'Book: '+label(k,lv[k]):ITEMS[o.type].name+' (no enchantments)';
+    return `<div class="ml" style="left:${Lf.x-MP.SP/2}px;width:${MP.SP}px" title="${esc(full)}"><span class="ic">${isB?img('enchanted_book'):iconOf(o)}</span><span class="nm">${esc(name)}</span></div>`};
+  const node=N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv);
+    return `<div class="mn" style="left:${N.x-MP.NW/2}px;top:${rowTop(N.row)}px;width:${MP.NW}px" title="${esc(`Step ${N.num}: ${L.text} + ${R.text} → ${Z.text}. Cost ${N.s.cost} levels, prior work penalty afterwards ${N.s.work}.`)}"><span class="num">${N.num}</span><span class="ic">${Z.icon}</span><span class="c">+${N.s.cost}</span></div>`};
+  const rows=['Start'];for(let i=1;i<=lay.maxRow;i++)rows.push('Penalty '+(2**i-1));
+  const rowl=rows.map((t,i)=>`<div class="rowl" style="top:${i?rowTop(i)+MP.NH/2-8:24}px">${t}</div>`).join('');
+  const res=`<div class="mres" style="left:${fin.x-60}px;top:${lay.resTop}px">${nodeInfo(fin.n,o,lv).icon}<b>RESULT</b></div>`;
   return {lay,title:`${o.type==='book'?'Enchanted Book':ITEMS[o.type].name} · ${r.steps.length} step${r.steps.length===1?'':'s'} · ${r.levels} level${r.levels===1?'':'s'}`,
-    html:`<svg class="alinks" width="${lay.w}" height="${lay.h}" viewBox="0 0 ${lay.w} ${lay.h}">${lay.nodes.map(line).join('')}</svg>${lay.nodes.map(box).join('')}`};
+    html:`<svg class="alinks" width="${lay.w}" height="${lay.h}" viewBox="0 0 ${lay.w} ${lay.h}">${paths}</svg>${rowl}${lay.leaves.map(leaf).join('')}${lay.nodes.map(node).join('')}${res}`};
 }
 /* a draggable, zoomable view: drag to move, wheel or pinch to zoom */
 function makeViewer(vp,layer,zl,maxFit){
