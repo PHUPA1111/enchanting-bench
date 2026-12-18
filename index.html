@@ -142,6 +142,8 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .slot .nm b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot .nm small{color:var(--muted);font-size:12px}
 .savep .x{position:absolute;right:8px;top:8px;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;width:32px;height:32px}
+.legal{flex:none;font-size:10.5px;line-height:1.35;color:var(--muted);margin:6px 0 8px;opacity:.8}
+.legal a{color:inherit}
 .insp .sm{font-size:12px;margin:0 0 8px}
 .insp a{color:#c9a8ff}
 .omode{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px}
@@ -195,6 +197,7 @@ h1{font-size:22px;display:inline}
     <div class="cats" id="cats"></div>
     <p class="fitnote" id="fitnote"></p>
     <div class="list" id="list"></div>
+    <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence).</p>
   </aside>
   <main class="bench" id="bench">
     <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn">Save / Load</button><span class="xp" id="xp"></span></div>
@@ -259,7 +262,7 @@ for(const [t,n] of [['pickaxe','Pickaxe'],['axe','Axe'],['shovel','Shovel'],['ho
 add('fishing_rod','Fishing Rod','rod','Tools');add('shears','Shears','shears','Tools');add('flint_and_steel','Flint and Steel','flint','Tools');add('brush','Brush','brush','Tools');
 const LN={helmet:'Cap',chestplate:'Tunic',leggings:'Pants',boots:'Boots'};
 for(const [t,n] of [['helmet','Helmet'],['chestplate','Chestplate'],['leggings','Leggings'],['boots','Boots']]) for(const m of ARMM) add(m+'_'+t,MN[m]+' '+(m==='leather'?LN[t]:n),t,'Armor',m);
-add('turtle_shell','Turtle Shell','turtle','Armor');add('elytra','Elytra','elytra','Armor');add('shield','Shield','shield','Armor');
+add('turtle_shell','Turtle Shell','turtle','Armor');add('elytra','Elytra','elytra','Armor');add('shield','Shield','shield','Other');
 add('carrot_on_a_stick','Carrot on a Stick','carrot','Other');add('warped_fungus_on_a_stick','Warped Fungus on a Stick','fungus','Other');
 add('compass','Compass','compass','Other');add('carved_pumpkin','Carved Pumpkin','pumpkin','Other');add('skeleton_skull','Skeleton Skull','head','Other');
 /* in-game textures (Minecraft 1.21.11 item textures) */
@@ -364,7 +367,19 @@ function tryCombine(src,dst){
 }
 const uses=w=>Math.round(Math.log2((w||0)+1));
 
-/* ---------- best order: a port of iamcal/enchant-order work.js (MIT licence), kept step for step so results match ---------- */
+/* ---------- best order: a port of iamcal/enchant-order work.js, kept step for step so results match ----------
+   Based on https://github.com/iamcal/enchant-order
+   MIT License. Copyright (c) 2021 Cal Henderson
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+   permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+   the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 const EO_KEYS=['protection','aqua_affinity','bane_of_arthropods','blast_protection','channeling','depth_strider','efficiency','feather_falling','fire_aspect','fire_protection','flame','fortune','frost_walker','impaling','infinity','knockback','looting','loyalty','luck_of_the_sea','lunge','lure','mending','multishot','piercing','power','projectile_protection','punch','quick_charge','respiration','riptide','sharpness','silk_touch','smite','soul_speed','sweeping_edge','swift_sneak','thorns','unbreaking','binding_curse','vanishing_curse','density','breach','wind_burst'];
 const EO_ID={},EO_W=[];EO_KEYS.forEach((k,i)=>{EO_ID[k]=i;EO_W[i]=COST[k][1]});
 const experience=level=>level===0?0:level<=16?level**2+6*level:level<=31?2.5*level**2-40.5*level+360:4.5*level**2-162.5*level+2220;
