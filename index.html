@@ -58,7 +58,8 @@ h1{font:700 25px/1.1 Monocraft,monospace;white-space:nowrap;margin:0;letter-spac
 .empty{color:var(--muted);font-size:14px;padding:20px 4px}
 .bench{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a2038 0%,#14101b 75%);touch-action:none}
 .bench::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:var(--gs,32px) var(--gs,32px);background-position:var(--gx,0) var(--gy,0);pointer-events:none}
-.bench{cursor:grab}
+.bench{cursor:default}
+@media (pointer:coarse){.bench{cursor:grab}}
 .bench.panning{cursor:grabbing}
 .bench .bar,.bench .insp,.bench .savep,.bench .zone{cursor:default}
 .bar{position:absolute;left:16px;top:max(14px,env(safe-area-inset-top,0px));display:flex;gap:6px;z-index:5;flex-wrap:wrap}
@@ -122,7 +123,10 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .layer{position:absolute;inset:0;transform-origin:0 0;pointer-events:none;z-index:2}
 .layer .card{pointer-events:auto}
 .layer .card.drag{pointer-events:none}
-.dragging .layer{z-index:55}
+.layer.dlayer{z-index:55} /* only the card(s) being dragged go here, above the grindstone and trash */
+.marquee{position:absolute;z-index:4;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:2px;pointer-events:none}
+.marquee[hidden]{display:none}
+.selinfo{align-self:center;font-size:13px;color:var(--muted);padding:0 4px}
 .zoom{display:flex}
 .zoom button{border-radius:0;padding:7px 10px;min-width:36px}
 .zoom button:first-child{border-radius:8px 0 0 8px}
@@ -214,10 +218,12 @@ h1{font-size:22px;display:inline}
     <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence). Font: <a href="https://github.com/IdreesInc/Monocraft" target="_blank" rel="noopener">Monocraft</a> by Idrees Hassan (<a href="fonts/Monocraft-OFL.txt" target="_blank" rel="noopener">SIL Open Font Licence</a>).</p>
   </aside>
   <main class="bench" id="bench">
-    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn" title="Save / Load (Ctrl+S)">Save / Load</button><button id="keysBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button><span class="xp" id="xp"></span></div>
+    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn" title="Save / Load (Ctrl+S)">Save / Load</button><button id="keysBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button><span class="xp" id="xp"></span><span class="selinfo" id="selinfo" hidden></span></div>
     <div class="layer" id="layer"></div>
+    <div class="layer dlayer" id="dlayer"></div>
+    <div class="marquee" id="marquee" hidden></div>
     <div class="savep" id="savep" hidden></div>
-    <div class="hint" id="hint">Drag items here from the sidebar, then drop enchanted books on them.<br><small>Drag empty space to move around. Scroll to zoom. Press ? for shortcuts.</small></div>
+    <div class="hint" id="hint">Drag items here from the sidebar, then drop enchanted books on them.<br><small>Drag empty space to select several. Right-drag or hold Space to move around. Scroll to zoom. Press ? for shortcuts.</small></div>
     <div class="zone" id="grind" title="Grindstone: removes every enchantment except curses"></div>
     <div class="zone" id="trash" title="Trash: drop an item here to throw it away"></div>
     <div class="toast" id="toast"></div>
@@ -475,14 +481,26 @@ let state={xp:0,items:[
   mk('diamond_chestplate',[],560,260)
 ]};
 let hist=[],sel=null,tab='items',cat='All',lv={};
+/* selection: `picked` holds every selected card; `sel` is the one shown in the best-order panel (only when exactly one is picked) */
+let picked=new Set();
+const pickNone=()=>{picked.clear();sel=null};
+const pickSet=uids=>{picked=new Set(uids);sel=picked.size===1?[...picked][0]:null};
+function syncPick(){
+  const live=new Set(state.items.map(i=>i.uid));
+  for(const u of [...picked])if(!live.has(u))picked.delete(u);
+  if(sel!==null&&!live.has(sel))sel=null;
+  if(sel!==null&&!(picked.size===1&&picked.has(sel)))picked=new Set([sel]);
+  if(sel===null&&picked.size===1)picked.clear();
+}
+const pickedObjs=()=>state.items.filter(i=>picked.has(i.uid));
 const H0=window.claude?.hot;
 const save=()=>{hist.push(JSON.stringify(state));if(hist.length>60)hist.shift()};
 const $=id=>document.getElementById(id);
-const bench=$('bench'),list=$('list'),layer=$('layer');
+const bench=$('bench'),list=$('list'),layer=$('layer'),dlayer=$('dlayer');
 const ZMIN=.3,ZMAX=2.5;let zoom=1,panX=0,panY=0;
 /* view: screen = pan + world * zoom (relative to the bench's top-left corner) */
 function applyView(){
-  layer.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
+  layer.style.transform=dlayer.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
   const g=32*zoom;bench.style.setProperty('--gs',g+'px');bench.style.setProperty('--gx',(panX%g)+'px');bench.style.setProperty('--gy',(panY%g)+'px');
   $('zreset').textContent=Math.round(zoom*100)+'%';$('zout').disabled=zoom<=ZMIN+1e-6;$('zin').disabled=zoom>=ZMAX-1e-6;
 }
@@ -508,17 +526,22 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- render ---------- */
 function renderBench(){
-  layer.querySelectorAll('.card').forEach(n=>n.remove());
-  applyView();
+  layer.querySelectorAll('.card').forEach(n=>n.remove());dlayer.replaceChildren();
+  applyView();syncPick();
   for(const o of state.items){
     const d=document.createElement('div');
-    d.className='card'+(o.ench.length?' en':'')+(o.type==='book'?' bk':'')+(sel===o.uid?' sel':'');
+    d.className='card'+(o.ench.length?' en':'')+(o.type==='book'?' bk':'')+(picked.has(o.uid)?' sel':'');
     d.dataset.uid=o.uid;
     d.innerHTML=`<div class="ic">${iconOf(o)}${o.ench.length?'<span class="sheen"></span>':''}${o.spent?`<span class="lvl" title="${o.spent} levels spent on this ${o.type==='book'?'book':'item'}">${o.spent}</span>`:''}</div><div class="tx"><b>${esc(nameOf(o))}</b>${o.ench.length?'<ul>'+o.ench.map(([id,l])=>`<li${E[id].curse?' class="c"':''}>${esc(label(id,l))}</li>`).join('')+'</ul>':''}</div>`;
     layer.appendChild(d);
     d.style.left=o.x+'px';d.style.top=o.y+'px';
-    bindDrag(d,()=>({card:o}),()=>{sel=sel===o.uid?null:o.uid;renderAll()},true);
+    bindDrag(d,()=>({card:o}),ev=>{
+      if(ev&&(ev.ctrlKey||ev.metaKey||ev.shiftKey)){const s=new Set(picked);s.has(o.uid)?s.delete(o.uid):s.add(o.uid);pickSet(s)} // add / remove from the selection
+      else if(picked.size===1&&picked.has(o.uid))pickNone();
+      else pickSet([o.uid]);
+      renderAll()},true);
   }
+  const si=$('selinfo');si.hidden=picked.size<2;si.textContent=picked.size+' selected';
   $('hint').hidden=state.items.length>0;
   $('undo').disabled=!hist.length;
   $('xp').textContent=`XP spent: ${state.xp||0} levels`;
@@ -654,11 +677,30 @@ function apply(src,dst){ // src may be on bench or virtual
 }
 function grind(o){
   const keep=o.ench.filter(([id])=>E[id].curse);
-  if(keep.length===o.ench.length){toast(o.ench.length?'Grindstones cannot remove curses':'Nothing to remove',true);return}
+  if(keep.length===o.ench.length){toast(o.ench.length?'Grindstones cannot remove curses':'Nothing to remove',true);renderBench();return}
   save();
   if(o.type==='book'&&!keep.length){state.items=state.items.filter(i=>i!==o);toast('The book lost its enchantments and turned back into a plain book')}
   else{o.ench=keep;o.work=2**keep.length-1;toast('Removed all enchantments'+(keep.length?' except curses':''))}
   renderAll();
+}
+function grindMany(objs){
+  if(objs.length===1)return grind(objs[0]);
+  const todo=objs.filter(o=>o.ench.some(([id])=>!E[id].curse));
+  if(!todo.length){toast('Nothing to remove',true);renderBench();return}
+  save();let books=0;
+  for(const o of todo){const keep=o.ench.filter(([id])=>E[id].curse);
+    if(o.type==='book'&&!keep.length){state.items=state.items.filter(i=>i!==o);books++}else{o.ench=keep;o.work=2**keep.length-1}}
+  toast(`Ground ${todo.length} item${todo.length>1?'s':''}`+(books?` (${books} book${books>1?'s':''} turned back into plain books)`:'')+'. Undo brings them back.');renderAll();
+}
+function removeMany(objs){
+  if(!objs.length)return;save();const gone=new Set(objs);state.items=state.items.filter(i=>!gone.has(i));
+  toast((objs.length===1?'Removed '+nameOf(objs[0]):`Removed ${objs.length} items`)+'. Undo brings '+(objs.length===1?'it':'them')+' back.');renderAll();
+}
+function duplicateMany(objs){
+  if(!objs.length)return toast('Select an item first',true);
+  save();const copies=objs.map(o=>{const c=mk(o.type,o.ench.map(x=>[...x]),o.x+24,o.y+24,o.work);if(o.spent)c.spent=o.spent;return c});
+  state.items.push(...copies);pickSet(copies.map(c=>c.uid));
+  toast(objs.length===1?'Duplicated '+nameOf(objs[0]):`Duplicated ${objs.length} items`);renderAll();
 }
 
 /* ---------- drag ---------- */
@@ -674,20 +716,26 @@ function hit(x,y){
 function begin(src,x,y){
   drag={...src,x,y};document.body.classList.add('dragging');
   const obj=src.card||src.make();drag.obj=obj;
-  if(src.card){const el=layer.querySelector(`.card[data-uid="${obj.uid}"]`);drag.el=el;const r=el.getBoundingClientRect();drag.dx=x-r.left;drag.dy=y-r.top;el.classList.add('drag')}
+  if(src.card){
+    // drag the whole selection when grabbing one of several selected cards, otherwise just this card
+    const objs=picked.size>1&&picked.has(obj.uid)?pickedObjs():[obj];
+    drag.group=objs.map(o=>{const el=layer.querySelector(`.card[data-uid="${o.uid}"]`);el.classList.add('drag');dlayer.appendChild(el);return {o,el,ox:o.x-obj.x,oy:o.y-obj.y}});
+    drag.el=drag.group.find(g=>g.o===obj).el;const r=drag.el.getBoundingClientRect();drag.dx=x-r.left;drag.dy=y-r.top;
+  }
   else{const g=document.createElement('div');g.className='ghost';g.innerHTML=iconOf(obj);document.body.appendChild(g);drag.ghost=g}
   drag.tag=document.createElement('div');drag.tag.className='costtag';document.body.appendChild(drag.tag);
-  bench.querySelectorAll('.card').forEach(c=>{const o=state.items.find(i=>i.uid==c.dataset.uid);if(o!==obj&&tryCombine(obj,o).ok)c.classList.add('can')});
+  const many=drag.group&&drag.group.length>1;
+  if(!many)layer.querySelectorAll('.card').forEach(c=>{const o=state.items.find(i=>i.uid==c.dataset.uid);if(o!==obj&&tryCombine(obj,o).ok)c.classList.add('can')});
   move(x,y);
 }
 function move(x,y){
   if(!drag)return;drag.x=x;drag.y=y;
   if(drag.ghost){drag.ghost.style.left=x+'px';drag.ghost.style.top=y+'px'}
-  else{const [wx,wy]=toWorld(x-drag.dx,y-drag.dy);drag.el.style.left=wx+'px';drag.el.style.top=wy+'px'}
+  else{const [wx,wy]=toWorld(x-drag.dx,y-drag.dy);for(const g of drag.group){g.el.style.left=wx+g.ox+'px';g.el.style.top=wy+g.oy+'px'}}
   document.querySelectorAll('.hot-ok,.hot-bad').forEach(n=>n.classList.remove('hot-ok','hot-bad'));
-  const h=hit(x,y);
+  const h=hit(x,y),many=drag.group&&drag.group.length>1;
   drag.tag.style.left=x+'px';drag.tag.style.top=y+'px';drag.tag.textContent='';
-  if(h.kind==='card'){const t=tryCombine(drag.obj,h.o);h.el.classList.add(t.ok?'hot-ok':'hot-bad');
+  if(h.kind==='card'&&!many){const t=tryCombine(drag.obj,h.o);h.el.classList.add(t.ok?'hot-ok':'hot-bad');
     drag.tag.textContent=t.ok?`Enchantment Cost: ${t.cost}`:t.tooExp?'Too Expensive!':'';drag.tag.className='costtag'+(t.ok?'':' bad')}
   if(h.kind==='grind')h.el.classList.add(drag.card?'hot-ok':'hot-bad');
   if(h.kind==='trash')h.el.classList.add(drag.card?'hot-ok':'hot-bad');
@@ -697,11 +745,19 @@ function end(){
   const h=hit(d.x,d.y);document.body.classList.remove('dragging'); // hit-test while the faded panels still let drops through
   d.ghost&&d.ghost.remove();d.tag.remove();
   document.querySelectorAll('.hot-ok,.hot-bad,.can').forEach(n=>n.classList.remove('hot-ok','hot-bad','can'));
-  const b=bench.getBoundingClientRect();
+  if(d.group&&d.group.length>1){
+    const objs=d.group.map(g=>g.o);
+    if(h.kind==='trash')return removeMany(objs);
+    if(h.kind==='grind')return grindMany(objs);
+    if(h.kind==='out'){renderBench();return} // let go outside the bench: put them back
+    save();const [wx,wy]=toWorld(d.x-d.dx,d.y-d.dy);for(const g of d.group){g.o.x=wx+g.ox;g.o.y=wy+g.oy}
+    if(h.kind==='card')toast('Combine items one at a time',true);
+    renderBench();return;
+  }
   if(h.kind==='card'){apply(d.obj,h.o)||renderBench();return}
   if(d.card){
     if(h.kind==='grind')return grind(d.obj);
-    if(h.kind==='trash'||h.kind==='out'){save();state.items=state.items.filter(i=>i!==d.obj);if(sel===d.obj.uid)sel=null;toast('Removed '+nameOf(d.obj));renderAll();return}
+    if(h.kind==='trash'||h.kind==='out')return removeMany([d.obj]);
     save();[d.obj.x,d.obj.y]=toWorld(d.x-d.dx,d.y-d.dy);renderBench();return;
   }
   if(h.kind==='bench'){const [wx,wy]=toWorld(d.x,d.y);spawn(d.obj,wx-28,wy-28)}
@@ -715,7 +771,7 @@ function bindDrag(el,getSrc,onTap,immediate){
     const go=()=>{on=true;begin(getSrc(),lx,ly)};
     if(touch)tm=setTimeout(go,200);
     const mv=ev=>{lx=ev.clientX;ly=ev.clientY;if(on)return move(lx,ly);const dist=Math.hypot(lx-sx,ly-sy);if(!touch&&dist>4)go();else if(touch&&dist>9){clearTimeout(tm);clean()}};
-    const up=ev=>{clearTimeout(tm);if(on)end();else if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<9)onTap();clean()};
+    const up=ev=>{clearTimeout(tm);if(on)end();else if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<9)onTap(e);clean()};
     const cn=()=>{clearTimeout(tm);if(on)abort();clean()};
     function clean(){removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',cn)}
     addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',cn);
@@ -744,6 +800,42 @@ bench.addEventListener('wheel',e=>{
 // drag empty space to move around; two fingers pinch-zoom; a tap without moving deselects
 const ptrs=new Map();let panLast=null,panMoved=false,pinch=null;
 const onBackground=t=>t===bench||t===layer||t.id==='hint';
+/* selection box: with a mouse, drag on empty space to select every card it touches (Ctrl/Shift adds to the selection) */
+let box=null;
+function boxHits(){
+  const m=$('marquee').getBoundingClientRect(),hits=new Set(box.base);
+  for(const c of layer.querySelectorAll('.card')){const r=c.getBoundingClientRect();
+    if(r.right>m.left&&r.left<m.right&&r.bottom>m.top&&r.top<m.bottom)hits.add(+c.dataset.uid)}
+  return hits;
+}
+bench.addEventListener('pointerdown',e=>{
+  if(!onBackground(e.target)||e.pointerType!=='mouse'||e.button!==0||spaceDown)return;
+  e.stopImmediatePropagation();
+  const b=bench.getBoundingClientRect();
+  box={id:e.pointerId,sx:e.clientX-b.left,sy:e.clientY-b.top,moved:false,base:(e.ctrlKey||e.metaKey||e.shiftKey)?new Set(picked):new Set()};
+});
+addEventListener('pointermove',e=>{
+  if(!box||e.pointerId!==box.id)return;
+  const b=bench.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  if(!box.moved&&Math.hypot(x-box.sx,y-box.sy)<4)return;
+  box.moved=true;const m=$('marquee');m.hidden=false;
+  Object.assign(m.style,{left:Math.min(x,box.sx)+'px',top:Math.min(y,box.sy)+'px',width:Math.abs(x-box.sx)+'px',height:Math.abs(y-box.sy)+'px'});
+  const hits=boxHits();layer.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',hits.has(+c.dataset.uid)));
+});
+const boxEnd=e=>{
+  if(!box||e.pointerId!==box.id)return;
+  if(box.moved&&e.type==='pointerup')pickSet(boxHits());
+  else if(!box.moved&&!box.base.size)pickNone(); // a plain click on empty space clears the selection
+  $('marquee').hidden=true;box=null;renderAll();
+};
+addEventListener('pointerup',boxEnd);addEventListener('pointercancel',boxEnd);
+// right- or middle-drag on the bench moves around; don't open the menu or autoscroll for that
+bench.addEventListener('contextmenu',e=>{if(onBackground(e.target)||e.target.closest('.layer'))e.preventDefault()});
+bench.addEventListener('mousedown',e=>{if(e.button===1&&!e.target.closest('.bar,.insp,.savep,.keys'))e.preventDefault()});
+bench.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button>0&&!e.target.closest('.bar,.insp,.savep,.keys,.zone')){ // right/middle drag pans, even over a card
+    e.stopPropagation();ptrs.set(e.pointerId,[e.clientX,e.clientY]);panLast=[e.clientX,e.clientY];panMoved=true;bench.classList.add('panning');return}
+},true);
 bench.addEventListener('pointerdown',e=>{
   if(!onBackground(e.target)||e.button>0)return;
   ptrs.set(e.pointerId,[e.clientX,e.clientY]);
@@ -768,7 +860,7 @@ const panEnd=e=>{
   if(ptrs.size===1){pinch=null;panLast=[...ptrs.values()][0];return}
   if(ptrs.size)return;
   bench.classList.remove('panning');
-  if(!panMoved&&e.type==='pointerup'&&sel!==null){sel=null;renderAll()}
+  if(!panMoved&&e.type==='pointerup'&&picked.size){pickNone();renderAll()}
   panLast=null;pinch=null;
 };
 addEventListener('pointerup',panEnd);addEventListener('pointercancel',panEnd);
@@ -894,9 +986,10 @@ $('undo').onclick=()=>{if(!hist.length)return;state=JSON.parse(hist.pop());uidN=
 $('clear').onclick=()=>{if(!state.items.length&&!state.xp)return;save();state.items=[];state.xp=0;sel=null;toast('Bench cleared and XP reset. Undo brings it back.');renderAll()};
 /* ---------- keyboard shortcuts ---------- */
 const KEYS=[
-  ['Everyday',[[['Ctrl','Z'],'Undo'],[['/'],['Ctrl','F'],'Jump to the search box'],[['Esc'],'Close panels, clear the search, deselect'],[['Delete'],['Backspace'],'Throw the selected item in the Trash'],[['Ctrl','D'],'Duplicate the selected item']]],
-  ['View',[[['+'],['−'],'Zoom in / out'],[['0'],'Back to 100%'],[['F'],'Fit everything on screen'],[['←','↑','→','↓'],'Move around (hold Shift to go faster)'],[['Space','drag'],'Hold Space and drag to move around']]],
-  ['Enchanting',[[['Enter'],'Build the selected item in the best order'],[['G'],'Put the selected item in the grindstone'],[['Tab'],'Switch between Items and Enchanted books']]],
+  ['Everyday',[[['Ctrl','Z'],'Undo'],[['/'],['Ctrl','F'],'Jump to the search box'],[['Esc'],'Close panels, clear the search, deselect'],[['Delete'],['Backspace'],'Throw the selected items in the Trash'],[['Ctrl','D'],'Duplicate the selected items']]],
+  ['Selecting',[[['Ctrl','click'],['Shift','click'],'Add or remove one item from the selection'],[['drag'],'Drag on empty space to draw a box around items'],[['Ctrl','drag'],'Box-select and keep what\'s already selected'],[['Ctrl','A'],'Select everything on the bench']]],
+  ['View',[[['+'],['−'],'Zoom in / out'],[['0'],'Back to 100%'],[['F'],'Fit everything on screen'],[['←','↑','→','↓'],'Move around (hold Shift to go faster)'],[['Right-drag'],['Space','drag'],'Move around']]],
+  ['Enchanting',[[['Enter'],'Build the selected item in the best order'],[['G'],'Put the selected items in the grindstone'],[['Tab'],'Switch between Items and Enchanted books']]],
   ['Saving',[[['Ctrl','S'],'Open Save / Load, ready to name a save'],[['Ctrl','O'],'Open a save file']]],
   ['Help',[[['?'],'Show or hide this list']]]];
 function renderKeys(){
@@ -921,7 +1014,7 @@ addEventListener('keydown',e=>{
     if(!$('savep').hidden){$('savep').hidden=true;delArm=null;return stop()}
     if(t===$('q')&&$('q').value){$('q').value='';$('q').oninput();return stop()}
     if(inBox){t.blur();return stop()}
-    if(sel!==null){sel=null;renderAll();return stop()}
+    if(picked.size){pickNone();renderAll();return stop()}
     return;
   }
   if(mod&&!e.altKey){
@@ -931,23 +1024,23 @@ addEventListener('keydown',e=>{
     if(c==='f'){stop();toggleKeys(false);$('q').focus();$('q').select();return}
     if(inBox)return; // let boxes keep their own Ctrl+Z / Ctrl+D
     if(c==='z'&&!e.shiftKey){stop();$('undo').onclick();return}
-    if(c==='d'){stop();const o=selObj();if(!o)return toast('Select an item first',true);
-      const c2=mk(o.type,o.ench.map(x=>[...x]),o.x+24,o.y+24,o.work);if(o.spent)c2.spent=o.spent;spawn(c2,c2.x,c2.y);toast('Duplicated '+nameOf(o));return}
+    if(c==='d'){stop();duplicateMany(pickedObjs());return}
+    if(c==='a'){stop();pickSet(state.items.map(i=>i.uid));renderAll();return}
     return;
   }
   if(inBox||e.altKey)return;
   if(!$('keys').hidden&&k!=='?')return; // the cheat-sheet is open: only ? and Esc
   if(k===' '){if(!onBtn){stop();if(!spaceDown){spaceDown=true;bench.classList.add('spacepan')}}return}
-  if(k==='Enter'){if(onBtn)return;const b=$('build');if(sel!==null&&b&&!b.disabled){stop();b.click()}else if(sel!==null){toast('Pick enchantments in the panel first',true)}return}
+  if(k==='Enter'){if(onBtn)return;const b=$('build');if(sel!==null&&b&&!b.disabled){stop();b.click()}else if(sel!==null){toast('Pick enchantments in the panel first',true)}else if(picked.size>1){toast('Select just one item to build it',true)}return}
   if(k==='?'){stop();toggleKeys();return}
   if(k==='/'){stop();$('q').focus();$('q').select();return}
-  if(k==='Delete'||k==='Backspace'){const o=selObj();if(!o)return;stop();save();state.items=state.items.filter(i=>i!==o);sel=null;toast('Removed '+nameOf(o)+'. Undo brings it back.');renderAll();return}
+  if(k==='Delete'||k==='Backspace'){const objs=pickedObjs();if(!objs.length)return;stop();removeMany(objs);return}
   if(k==='+'||k==='='){stop();zoomAt(zoom*1.2,...mid());return}
   if(k==='-'||k==='_'){stop();zoomAt(zoom/1.2,...mid());return}
   if(k==='0'){stop();zoomAt(1,...mid());return}
   const c=k.toLowerCase();
   if(c==='f'){stop();fitView();return}
-  if(c==='g'){const o=selObj();stop();if(!o)return toast('Select an item first',true);grind(o);return}
+  if(c==='g'){const objs=pickedObjs();stop();if(!objs.length)return toast('Select an item first',true);grindMany(objs);return}
   if(k==='Tab'&&!e.shiftKey){stop();tab=tab==='items'?'books':'items';renderSide();return}
   const step=e.shiftKey?240:60,arrows={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]};
   if(arrows[k]){stop();panX+=arrows[k][0];panY+=arrows[k][1];applyView();return}
