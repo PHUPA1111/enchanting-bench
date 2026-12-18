@@ -183,6 +183,38 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .steps li{margin-bottom:8px}
 .steps small{color:var(--muted);font-size:12px}
 .li{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+/* combine tree */
+.vtabs{display:flex;gap:4px;margin:10px 0 6px}
+.vtabs button{flex:1;background:#ffffff0a;border:1px solid var(--line);border-radius:5px;color:var(--ink);cursor:pointer;font-size:12px;padding:4px 6px}
+.vtabs button[aria-pressed=true]{background:#6a3aa6;border-color:#a77df0;color:#fff}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree{margin-top:8px;font-size:12.5px}
+.tree ul{margin-left:9px}
+.tree li{position:relative}
+.tree ul>li{padding:4px 0 0 16px}
+.tree ul>li::before{content:'';position:absolute;left:0;top:0;width:13px;height:19px;border-left:1.5px solid #5a3d85;border-bottom:1.5px solid #5a3d85;border-bottom-left-radius:5px}
+.tree ul>li:not(:last-child)::after{content:'';position:absolute;left:0;top:19px;bottom:0;border-left:1.5px solid #5a3d85}
+.tn{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;padding:3px 7px 3px 4px;border:1px solid var(--line);border-radius:6px;background:#0d0a12}
+.tn.leaf{background:#ffffff08}
+.tn.root{border-color:#a77df0;background:#2a1748}
+.tn .li img,.tn .li svg{width:20px;height:20px}
+.tn em{color:var(--ench);font-style:normal}
+.tn .sl{display:inline-block;font:700 10px Monocraft,monospace;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 3px}
+.tn .cost{font:500 12px Monocraft,monospace;color:#80ff20;background:#80ff2014;border:1px solid #80ff2040;border-radius:4px;padding:0 5px;white-space:nowrap}
+.tn .stepn{font:700 11px Monocraft,monospace;color:#c9a8ff;white-space:nowrap}
+.tree .tsub{display:block;color:var(--muted);font-size:11px;margin:1px 0 0 2px}
+/* books needed */
+.needbar{display:flex;gap:6px;margin-top:10px}
+.needbar button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;font-size:13px;padding:7px 8px}
+.needbar button[aria-expanded=true]{border-color:#a77df0}
+.need{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0d0a12}
+.need h4{margin:0 0 6px;font:700 14px Monocraft,monospace;color:var(--book)}
+.need ul{list-style:none;margin:0;padding:0}
+.need li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px}
+.need li img{width:22px;height:22px}
+.need li .n{margin-left:auto;color:var(--muted);font-size:12px}
+.need .acts{display:flex;gap:6px;margin-top:8px}
+.need .acts button{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);cursor:pointer;font-size:12px;padding:6px}
 .li img{width:18px;height:18px;image-rendering:pixelated;flex-shrink:0}
 .li em{font-style:normal;color:var(--ench)}
 .note{font-size:11px;color:var(--muted);margin:4px 0 8px}
@@ -575,6 +607,25 @@ function leafText(c,o,lv){
   return `<span class="li">${ic}<span><b>${esc(nm)}</b>${en.length?' <em>('+en.map(k=>esc(label(k,lv[k]))).join(', ')+')</em>':''}</span></span>`;
 }
 const fmt=n=>Number(n).toLocaleString('en-US');
+let orderView='tree',booksOpen=false;
+/* the combine order as a tree: the finished item at the top, each anvil step splits into its left (target) and right (sacrifice) inputs */
+function orderTree(r,o,lv){
+  const stepOf=new Map();r.steps.forEach((s,i)=>stepOf.set(s.L,{s,i}));
+  const last=r.steps[r.steps.length-1];
+  const node=(n,slot,root)=>{
+    const sl=slot?`<span class="sl" title="${slot==='L'?'Left anvil slot (the one being upgraded)':'Right anvil slot (used up)'}">${slot}</span>`:'';
+    if(n.I!==undefined)return `<li><span class="tn leaf">${sl}${leafText(n,o,lv)}</span></li>`;
+    const st=stepOf.get(n.L);if(!st)return '';
+    const {s,i}=st;
+    return `<li><span class="tn${root?' root':''}">${sl}<span class="stepn">Step ${i+1}</span>${leafText(n,o,lv)}<span class="cost" title="${fmt(s.xp)} XP">${s.cost} lvl</span></span>`+
+      (root?`<span class="tsub">Finished · prior work penalty ${s.work}</span>`:'')+
+      `<ul>${node(n.L,'L')}${node(n.R,'R')}</ul></li>`;
+  };
+  return `<ul class="tree">${node({L:last.L,R:last.R},'',true)}</ul>
+    <p class="note">Read it from the bottom up. Do the lowest steps first. In each step, <b>L</b> goes in the anvil's left slot and <b>R</b> in the right.</p>`;
+}
+// one single-enchantment book per pick (for a book target, one of them is the book you start from)
+const booksNeeded=(o,pl)=>pl.list.map(([k,l])=>[k,l]);
 function renderInsp(){
   const p=$('insp'),o=state.items.find(i=>i.uid===sel);
   if(!o){p.hidden=true;return}
@@ -588,9 +639,15 @@ function renderInsp(){
   if(!chosen.length)out=`<p class="meta">Pick the enchantments you want. The best order shows up here.</p>`;
   else if(r===null)out=`<p class="nores">No solution found. Every order hits Too Expensive (40+ levels) at some step.</p>`;
   else if(r){
-    out=`<div class="total"><span>Total cost</span><b>${r.levels} level${r.levels===1?'':'s'}</b><small>${r.minXp!==r.maxXp?fmt(r.minXp)+'–':''}${fmt(r.maxXp)} XP · ends with prior work penalty ${r.work}</small></div>
-    <ol class="steps">${r.steps.map(s=>`<li><div>Combine ${leafText(s.L,o,pl.sel)} with ${leafText(s.R,o,pl.sel)}</div><small>Cost: ${s.cost} level${s.cost===1?'':'s'} (${fmt(s.xp)} XP), prior work penalty: ${s.work} level${s.work===1?'':'s'}</small></li>`).join('')}</ol>
-    ${r.minXp!==r.maxXp?'<p class="note">The lower XP figure assumes you start each step with exactly enough levels; the higher one is for doing every step in one go from the total.</p>':''}
+    out=`<div class="total"><span>Total cost</span><b>${r.levels} level${r.levels===1?'':'s'}</b><small>${r.minXp!==r.maxXp?fmt(r.minXp)+'–':''}${fmt(r.maxXp)} XP · ends with prior work penalty ${r.work}</small></div>`;
+    const need=booksNeeded(o,pl);
+    const needHtml=booksOpen?`<div class="need" id="needbox"><h4>${need.length} enchanted book${need.length===1?'':'s'} needed</h4><ul>${need.map(([k,l])=>`<li>${img('enchanted_book')}<span>${esc(label(k,l))}</span><span class="n">1 book</span></li>`).join('')}</ul>
+      ${o.type!=='book'?`<p class="note">Plus one ${esc(ITEMS[o.type].name)} with no enchantments and no prior work.</p>`:'<p class="note">Each one is a single-enchantment book.</p>'}
+      <div class="acts"><button id="ncopy">Copy list</button><button id="nadd">Put these books on the bench</button></div></div>`:'';
+    out+=r.steps.length?`<div class="vtabs" role="group" aria-label="Show the order as"><button data-v="tree" aria-pressed="${orderView==='tree'}">Tree</button><button data-v="list" aria-pressed="${orderView==='list'}">Step list</button></div>`:'';
+    out+=orderView==='tree'&&r.steps.length?orderTree(r,o,pl.sel):`<ol class="steps">${r.steps.map(s=>`<li><div>Combine ${leafText(s.L,o,pl.sel)} with ${leafText(s.R,o,pl.sel)}</div><small>Cost: ${s.cost} level${s.cost===1?'':'s'} (${fmt(s.xp)} XP), prior work penalty: ${s.work} level${s.work===1?'':'s'}</small></li>`).join('')}</ol>`;
+    out+=`${r.minXp!==r.maxXp?'<p class="note">The lower XP figure assumes you start each step with exactly enough levels; the higher one is for doing every step in one go from the total.</p>':''}
+    <div class="needbar"><button id="needbtn" aria-expanded="${booksOpen}">📖 Books needed (${need.length})</button></div>${needHtml}
     <button class="build" id="build">Make this ${esc(o.type==='book'?'book':ITEMS[o.type].name)} on the bench (+${r.levels} levels)</button>`;
   }
   p.innerHTML=`<button class="x" id="ix" aria-label="Close">×</button><h2>${esc(nameOf(o))}</h2>
@@ -610,6 +667,17 @@ function renderInsp(){
       for(const c of Object.keys(pl.sel))if(conflicts(c,k))delete pl.sel[c];pl.sel[k]=l}
     pl.res=undefined;const st=p.scrollTop;renderInsp();p.scrollTop=st});
   const oc=$('oclr');if(oc)oc.onclick=()=>{pl.sel={};pl.res=undefined;renderInsp()};
+  const keep=f=>()=>{const st=p.scrollTop;f();renderInsp();p.scrollTop=st};
+  p.querySelectorAll('[data-v]').forEach(b=>b.onclick=keep(()=>{orderView=b.dataset.v}));
+  const nb=$('needbtn');if(nb)nb.onclick=()=>{booksOpen=!booksOpen;const st=p.scrollTop;renderInsp();p.scrollTop=st;if(booksOpen)$('needbox')?.scrollIntoView({block:'nearest'})};
+  const nc=$('ncopy');if(nc)nc.onclick=async()=>{
+    const need=booksNeeded(o,pl),txt=`Books for ${o.type==='book'?'an enchanted book':ITEMS[o.type].name}:\n`+need.map(([k,l])=>'- '+label(k,l)).join('\n');
+    try{await navigator.clipboard.writeText(txt);toast('Copied the list')}catch{toast('Couldn\'t copy here. Select the list and copy it instead.',true)}};
+  const na=$('nadd');if(na)na.onclick=()=>{
+    const need=booksNeeded(o,pl);save();
+    const books=need.map(([k,l],i)=>mk('book',[[k,l]],o.x+(i%3)*210,o.y+110+Math.floor(i/3)*70,0));
+    state.items.push(...books);pickSet(books.map(b=>b.uid));renderAll();
+    toast(`Added ${books.length} book${books.length===1?'':'s'}. They're selected, so you can drag them together.`)};
   const bd=$('build');if(bd)bd.onclick=()=>{
     const n=mk(o.type,pl.list.map(([k,l])=>[k,l]),o.x+30,o.y+40,r.work);n.spent=r.levels;
     spawn(n,o.x+30,o.y+40);state.xp=(state.xp||0)+r.levels;renderAll();toast(`Made it in ${r.steps.length} anvil step${r.steps.length===1?'':'s'} for ${r.levels} levels`)};
