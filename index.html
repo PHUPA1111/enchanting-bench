@@ -183,6 +183,15 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .steps li{margin-bottom:8px}
 .steps small{color:var(--muted);font-size:12px}
 .li{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+.vtabs{display:flex;gap:4px;margin:10px 0 6px}
+.vtabs button{flex:1;background:#ffffff0a;border:1px solid var(--line);border-radius:5px;color:var(--ink);cursor:pointer;font-size:12px;padding:5px 6px}
+.vtabs button.fs{flex:0 0 36px;font-size:15px;padding:2px}
+.vtabs button[aria-pressed=true]{background:#6a3aa6;border-color:#a77df0;color:#fff}
+.omvp{position:relative;height:min(420px,56vh);overflow:hidden;border:1px solid var(--line);border-radius:8px;cursor:grab;touch-action:none;background:var(--bg) radial-gradient(#ffffff10 1px,transparent 1px) 0 0/24px 24px}
+.omvp.panning{cursor:grabbing}
+.omctl{position:absolute;right:6px;top:6px;display:flex;z-index:2}
+.omctl button{background:#1a1424ee;border:1px solid var(--line);color:var(--ink);cursor:pointer;padding:3px 8px;min-width:28px;font-size:13px}
+.omctl button:first-child{border-radius:6px 0 0 6px}.omctl button:last-child{border-radius:0 6px 6px 0}.omctl button+button{border-left:0}
 /* anvil steps in the side panel */
 .amapbar{margin:10px 0 4px}
 .amapbar button,.keys .acts button{width:100%;background:var(--panel2);border:1px solid #a77df0;border-radius:6px;color:var(--ink);cursor:pointer;font-size:13px;padding:7px 8px}
@@ -666,9 +675,9 @@ function stepRows(lay,o,lv){
       <small><b>Left:</b> ${esc(L.text)}<br><b>Right:</b> ${esc(R.text)}</small></li>`}).join('')}</ol>`;
 }
 /* the big anvil map: a movable, zoomable view of the whole plan */
-const am={z:1,x:0,y:0,lay:null};
-function openAnvilMap(o,pl){
-  const r=pl.res,lay=planLayout(r),lv=pl.sel;am.lay=lay;
+/* the anvil map's HTML, shared by the side panel and the full-screen view */
+function mapHTML(o,pl){
+  const r=pl.res,lay=planLayout(r),lv=pl.sel;
   const line=N=>{const P=N.parent;if(!P)return '';const x1=N.x+200,y1=N.y+AB.H,x2=P.x+(N.side==='L'?40:110),y2=P.y,my=(y1+y2)/2;
     return `<path d="M${x1} ${y1} C${x1} ${my} ${x2} ${my} ${x2} ${y2}"/>`};
   const box=N=>{const L=nodeInfo(N.n.L,o,lv),R=nodeInfo(N.n.R,o,lv),Z=nodeInfo(N.n,o,lv),fin=!N.parent;
@@ -676,15 +685,33 @@ function openAnvilMap(o,pl){
       ${fin?'<div class="finl">Finished item</div>':''}<div class="hd"><span>Step ${N.num}</span><span class="ec">Enchantment Cost: ${N.s.cost}</span></div>
       <div class="row"><span class="s sL" title="${esc(L.text)}">${L.icon}</span><span class="plus">+</span><span class="s sR" title="${esc(R.text)}">${R.icon}</span><span class="arr"></span><span class="s sO" title="${esc(Z.text)}">${Z.icon}</span></div>
       <div class="cap" title="${esc(L.text)}">L: ${esc(L.text)}</div><div class="cap" title="${esc(R.text)}">R: ${esc(R.text)}</div></div>`};
-  $('amtitle').textContent=`${o.type==='book'?'Enchanted Book':ITEMS[o.type].name} · ${r.steps.length} step${r.steps.length===1?'':'s'} · ${r.levels} level${r.levels===1?'':'s'}`;
-  $('amlayer').innerHTML=`<svg class="alinks" width="${lay.w}" height="${lay.h}" viewBox="0 0 ${lay.w} ${lay.h}">${lay.nodes.map(line).join('')}</svg>${lay.nodes.map(box).join('')}`;
-  $('amap').hidden=false;amFit();
+  return {lay,title:`${o.type==='book'?'Enchanted Book':ITEMS[o.type].name} · ${r.steps.length} step${r.steps.length===1?'':'s'} · ${r.levels} level${r.levels===1?'':'s'}`,
+    html:`<svg class="alinks" width="${lay.w}" height="${lay.h}" viewBox="0 0 ${lay.w} ${lay.h}">${lay.nodes.map(line).join('')}</svg>${lay.nodes.map(box).join('')}`};
 }
-function amApply(){$('amlayer').style.transform=`translate(${am.x}px,${am.y}px) scale(${am.z})`;$('amz').textContent=Math.round(am.z*100)+'%'}
-function amZoomAt(z,sx,sy){z=Math.min(2.5,Math.max(.2,z));const wx=(sx-am.x)/am.z,wy=(sy-am.y)/am.z;am.z=z;am.x=sx-wx*z;am.y=sy-wy*z;amApply()}
-function amFit(){const vp=$('amvp'),W=vp.clientWidth-40,H=vp.clientHeight-40,l=am.lay;if(!l)return;
-  am.z=Math.min(1.3,Math.max(.2,Math.min(W/l.w,H/l.h)));am.x=(vp.clientWidth-l.w*am.z)/2;am.y=Math.max(20,(vp.clientHeight-l.h*am.z)/2);amApply()}
+/* a draggable, zoomable view: drag to move, wheel or pinch to zoom */
+function makeViewer(vp,layer,zl,maxFit){
+  const v={z:1,x:0,y:0,lay:null,onchange:null},pts=new Map();let last=null,pin=null;
+  v.apply=()=>{layer.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.z})`;if(zl)zl.textContent=Math.round(v.z*100)+'%';v.onchange&&v.onchange(v)};
+  v.zoomAt=(z,sx,sy)=>{z=Math.min(2.5,Math.max(.12,z));const wx=(sx-v.x)/v.z,wy=(sy-v.y)/v.z;v.z=z;v.x=sx-wx*z;v.y=sy-wy*z;v.apply()};
+  v.mid=()=>[vp.clientWidth/2,vp.clientHeight/2];
+  v.fit=()=>{const l=v.lay;if(!l)return;const pad=vp.clientWidth<500?14:40,W=vp.clientWidth-pad*2,H=vp.clientHeight-pad*2;
+    v.z=Math.min(maxFit,Math.max(.12,Math.min(W/l.w,H/l.h)));v.x=(vp.clientWidth-l.w*v.z)/2;v.y=Math.max(pad/2,(vp.clientHeight-l.h*v.z)/2);v.apply()};
+  vp.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();const b=vp.getBoundingClientRect(),dy=e.deltaMode===1?e.deltaY*16:e.deltaY;v.zoomAt(v.z*Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+  vp.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.stopPropagation();pts.set(e.pointerId,[e.clientX,e.clientY]);try{vp.setPointerCapture(e.pointerId)}catch{}
+    if(pts.size===1)last=[e.clientX,e.clientY];else if(pts.size===2){const [a,c]=[...pts.values()];pin={d:Math.hypot(a[0]-c[0],a[1]-c[1])}}
+    vp.classList.add('panning')});
+  vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size>=2&&pin){const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]),b=vp.getBoundingClientRect();v.zoomAt(v.z*d/(pin.d||d),(a[0]+c[0])/2-b.left,(a[1]+c[1])/2-b.top);pin.d=d;return}
+    if(!last)return;v.x+=e.clientX-last[0];v.y+=e.clientY-last[1];last=[e.clientX,e.clientY];v.apply()});
+  const up=e=>{pts.delete(e.pointerId);pin=null;last=pts.size?[...pts.values()][0]:null;if(!pts.size)vp.classList.remove('panning')};
+  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  return v;
+}
+const am=makeViewer($('amvp'),$('amlayer'),$('amz'),1.3);
+const amApply=()=>am.apply(),amZoomAt=(z,x,y)=>am.zoomAt(z,x,y),amFit=()=>am.fit();
+function openAnvilMap(o,pl){const m=mapHTML(o,pl);am.lay=m.lay;$('amtitle').textContent=m.title;$('amlayer').innerHTML=m.html;$('amap').hidden=false;am.fit()}
 const closeAnvilMap=()=>{$('amap').hidden=true};
+let planView='map',pvKey=null,pvState=null;
 /* books needed for every tool on the bench, using each tool's picks in the best-order panel (or its current enchantments) */
 function allNeeds(){
   const tools=state.items.filter(i=>i.type!=='book'),per=[],tot=new Map();
@@ -728,9 +755,11 @@ function renderInsp(){
   else if(r===null)out=`<p class="nores">No solution found. Every order hits Too Expensive (40+ levels) at some step.</p>`;
   else if(r){
     out=`<div class="total"><span>Total cost</span><b>${r.levels} level${r.levels===1?'':'s'}</b><small>${r.minXp!==r.maxXp?fmt(r.minXp)+'–':''}${fmt(r.maxXp)} XP · ends with prior work penalty ${r.work}</small></div>`;
-    if(r.steps.length){const lay=planLayout(r);
-      out+=`<div class="amapbar"><button id="openmap">🗺 Open anvil map</button></div>`+stepRows(lay,o,pl.sel)+
-        `<p class="note">Do the steps from top to bottom. <b>Left</b> goes in the anvil's left slot (the one being upgraded), <b>Right</b> in the right slot (used up).</p>`}
+    if(r.steps.length){
+      out+=`<div class="vtabs" role="group" aria-label="Show the order as"><button data-v="map" aria-pressed="${planView==='map'}">Anvil map</button><button data-v="list" aria-pressed="${planView==='list'}">List</button><button id="openmap" class="fs" title="Full screen (M)" aria-label="Full screen">⛶</button></div>`;
+      out+=planView==='map'?`<div class="omvp" id="omvp"><div class="amlayer" id="omlayer"></div><div class="omctl"><button id="omout" aria-label="Zoom out">−</button><button id="omfit">Fit</button><button id="omin" aria-label="Zoom in">+</button></div></div>
+        <p class="note">Drag the map to move around, scroll to zoom. Do the steps from top to bottom: <b>L</b> goes in the anvil's left slot, <b>R</b> in the right.</p>`
+        :stepRows(planLayout(r),o,pl.sel)+`<p class="note">Do the steps from top to bottom. <b>Left</b> goes in the anvil's left slot (the one being upgraded), <b>Right</b> in the right slot (used up).</p>`}
     out+=`${r.minXp!==r.maxXp?'<p class="note">The lower XP figure assumes you start each step with exactly enough levels; the higher one is for doing every step in one go from the total.</p>':''}
     <button class="build" id="build">Make this ${esc(o.type==='book'?'book':ITEMS[o.type].name)} on the bench (+${r.levels} levels)</button>`;
   }
@@ -752,6 +781,12 @@ function renderInsp(){
     pl.res=undefined;const st=p.scrollTop;renderInsp();p.scrollTop=st});
   const oc=$('oclr');if(oc)oc.onclick=()=>{pl.sel={};pl.res=undefined;renderInsp()};
   const om=$('openmap');if(om)om.onclick=()=>openAnvilMap(o,pl);
+  p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{planView=b.dataset.v;const st=p.scrollTop;renderInsp();p.scrollTop=st});
+  const ovp=$('omvp');if(ovp&&r){const m=mapHTML(o,pl),v=makeViewer(ovp,$('omlayer'),null,1),key=o.uid+'|'+JSON.stringify(pl.list)+'|'+optMode;
+    $('omlayer').innerHTML=m.html;v.lay=m.lay;
+    if(key===pvKey&&pvState){Object.assign(v,pvState);v.apply()}else v.fit(); // keep where you left it unless the plan changed
+    pvKey=key;pvState={z:v.z,x:v.x,y:v.y};v.onchange=w=>{pvState={z:w.z,x:w.x,y:w.y}};
+    $('omin').onclick=()=>v.zoomAt(v.z*1.2,...v.mid());$('omout').onclick=()=>v.zoomAt(v.z/1.2,...v.mid());$('omfit').onclick=v.fit}
   const bd=$('build');if(bd)bd.onclick=()=>{
     const n=mk(o.type,pl.list.map(([k,l])=>[k,l]),o.x+30,o.y+40,r.work);n.spent=r.levels;
     spawn(n,o.x+30,o.y+40);state.xp=(state.xp||0)+r.levels;renderAll();toast(`Made it in ${r.steps.length} anvil step${r.steps.length===1?'':'s'} for ${r.levels} levels`)};
@@ -1146,19 +1181,8 @@ $('keysBtn').onclick=()=>toggleKeys();
 $('needAllBtn').onclick=()=>toggleNeedAll();
 $('needall').addEventListener('pointerdown',e=>{if(e.target.id==='needall')toggleNeedAll(false)});
 /* anvil map: drag to move, wheel / pinch to zoom */
-{const vp=$('amvp'),mid=()=>[vp.clientWidth/2,vp.clientHeight/2],pts=new Map();let last=null,pin=null;
-  $('amx').onclick=closeAnvilMap;$('amfit').onclick=amFit;$('amz').onclick=()=>amZoomAt(1,...mid());
-  $('amin').onclick=()=>amZoomAt(am.z*1.2,...mid());$('amout').onclick=()=>amZoomAt(am.z/1.2,...mid());
-  vp.addEventListener('wheel',e=>{e.preventDefault();const b=vp.getBoundingClientRect(),dy=e.deltaMode===1?e.deltaY*16:e.deltaY;amZoomAt(am.z*Math.exp(-dy*(e.ctrlKey?.01:.0015)),e.clientX-b.left,e.clientY-b.top)},{passive:false});
-  vp.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{vp.setPointerCapture(e.pointerId)}catch{}
-    if(pts.size===1)last=[e.clientX,e.clientY];else if(pts.size===2){const [a,c]=[...pts.values()];pin={d:Math.hypot(a[0]-c[0],a[1]-c[1])}}
-    vp.classList.add('panning')});
-  vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size>=2&&pin){const [a,c]=[...pts.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]),b=vp.getBoundingClientRect();amZoomAt(am.z*d/(pin.d||d),(a[0]+c[0])/2-b.left,(a[1]+c[1])/2-b.top);pin.d=d;return}
-    if(!last)return;am.x+=e.clientX-last[0];am.y+=e.clientY-last[1];last=[e.clientX,e.clientY];amApply()});
-  const up=e=>{pts.delete(e.pointerId);pin=null;last=pts.size?[...pts.values()][0]:null;if(!pts.size)vp.classList.remove('panning')};
-  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
-  new ResizeObserver(()=>{if(!$('amap').hidden)amApply()}).observe(vp);}
+$('amx').onclick=closeAnvilMap;$('amfit').onclick=amFit;$('amz').onclick=()=>am.zoomAt(1,...am.mid());
+$('amin').onclick=()=>am.zoomAt(am.z*1.2,...am.mid());$('amout').onclick=()=>am.zoomAt(am.z/1.2,...am.mid());
 $('keys').addEventListener('pointerdown',e=>{if(e.target.id==='keys')toggleKeys(false)});
 const selObj=()=>state.items.find(i=>i.uid===sel);
 let spaceDown=false;
