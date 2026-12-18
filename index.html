@@ -131,6 +131,18 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 #zreset{min-width:58px;font-variant-numeric:tabular-nums}
 .savep{position:absolute;left:16px;top:62px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 90px);overflow-y:auto;background:#1a1424f8;border:1px solid var(--line);border-radius:10px;padding:14px;z-index:7;box-shadow:0 10px 30px #000a}
 .savep h2{font:700 18px Monocraft,monospace;margin:0 0 4px;color:var(--name)}
+#keysBtn{min-width:34px;font:700 15px Monocraft,monospace}
+.keys{position:absolute;inset:0;z-index:80;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px}
+.keys[hidden]{display:none}
+.keys .kbox{background:#1a1424fa;border:1px solid var(--line);border-radius:12px;padding:16px 18px;width:min(560px,100%);max-height:100%;overflow-y:auto;box-shadow:0 14px 40px #000c;position:relative}
+.keys h2{font:700 20px Monocraft,monospace;margin:0 0 10px;color:var(--name)}
+.keys h3{font:700 14px Monocraft,monospace;color:var(--book);margin:12px 0 4px}
+.keys .kgrid{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;align-items:center;font-size:14px}
+.keys kbd{display:inline-block;font:500 12px Monocraft,monospace;background:#0d0a12;border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:2px 6px;margin-right:3px;white-space:nowrap;color:var(--ink)}
+.keys .kx{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer}
+.keys .knote{color:var(--muted);font-size:12px;margin:12px 0 0}
+.bench.spacepan,.bench.spacepan *{cursor:grab!important}
+.bench.spacepan.panning,.bench.spacepan.panning *{cursor:grabbing!important}
 .savep .meta{color:var(--muted);font-size:12px;margin:0 0 10px}
 .savep form{display:flex;gap:6px;margin-bottom:12px}
 .savep input{flex:1;min-width:0;background:#0d0a12;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:7px 9px;font-size:14px}
@@ -202,14 +214,15 @@ h1{font-size:22px;display:inline}
     <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence). Font: <a href="https://github.com/IdreesInc/Monocraft" target="_blank" rel="noopener">Monocraft</a> by Idrees Hassan (<a href="fonts/Monocraft-OFL.txt" target="_blank" rel="noopener">SIL Open Font Licence</a>).</p>
   </aside>
   <main class="bench" id="bench">
-    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn">Save / Load</button><span class="xp" id="xp"></span></div>
+    <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn" title="Save / Load (Ctrl+S)">Save / Load</button><button id="keysBtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button><span class="xp" id="xp"></span></div>
     <div class="layer" id="layer"></div>
     <div class="savep" id="savep" hidden></div>
-    <div class="hint" id="hint">Drag items here from the sidebar, then drop enchanted books on them.<br><small>Drag empty space to move around. Scroll to zoom.</small></div>
+    <div class="hint" id="hint">Drag items here from the sidebar, then drop enchanted books on them.<br><small>Drag empty space to move around. Scroll to zoom. Press ? for shortcuts.</small></div>
     <div class="zone" id="grind" title="Grindstone: removes every enchantment except curses"></div>
     <div class="zone" id="trash" title="Trash: drop an item here to throw it away"></div>
     <div class="toast" id="toast"></div>
     <div class="insp" id="insp" hidden></div>
+    <div class="keys" id="keys" hidden role="dialog" aria-label="Keyboard shortcuts"></div>
   </main>
 </div>
 <script>
@@ -879,6 +892,74 @@ $('tItems').onclick=()=>{tab='items';renderSide()};
 $('tBooks').onclick=()=>{tab='books';renderSide()};
 $('undo').onclick=()=>{if(!hist.length)return;state=JSON.parse(hist.pop());uidN=Math.max(0,...state.items.map(i=>i.uid))+1;if(!state.items.some(i=>i.uid===sel))sel=null;renderAll()};
 $('clear').onclick=()=>{if(!state.items.length&&!state.xp)return;save();state.items=[];state.xp=0;sel=null;toast('Bench cleared and XP reset. Undo brings it back.');renderAll()};
+/* ---------- keyboard shortcuts ---------- */
+const KEYS=[
+  ['Everyday',[[['Ctrl','Z'],'Undo'],[['/'],['Ctrl','F'],'Jump to the search box'],[['Esc'],'Close panels, clear the search, deselect'],[['Delete'],['Backspace'],'Throw the selected item in the Trash'],[['Ctrl','D'],'Duplicate the selected item']]],
+  ['View',[[['+'],['−'],'Zoom in / out'],[['0'],'Back to 100%'],[['F'],'Fit everything on screen'],[['←','↑','→','↓'],'Move around (hold Shift to go faster)'],[['Space','drag'],'Hold Space and drag to move around']]],
+  ['Enchanting',[[['Enter'],'Build the selected item in the best order'],[['G'],'Put the selected item in the grindstone'],[['Tab'],'Switch between Items and Enchanted books']]],
+  ['Saving',[[['Ctrl','S'],'Open Save / Load, ready to name a save'],[['Ctrl','O'],'Open a save file']]],
+  ['Help',[[['?'],'Show or hide this list']]]];
+function renderKeys(){
+  const kb=a=>a.map(k=>`<kbd>${esc(k)}</kbd>`).join('');
+  $('keys').innerHTML=`<div class="kbox"><button class="kx" id="kx" aria-label="Close">×</button><h2>Keyboard shortcuts</h2>`+
+    KEYS.map(([h,rows])=>`<h3>${h}</h3><div class="kgrid">`+rows.map(r=>{const d=r[r.length-1],ks=r.slice(0,-1);return `<div>${ks.map(kb).join(' <small>or</small> ')}</div><div>${d}</div>`}).join('')+'</div>').join('')+
+    `<p class="knote">On a Mac, use Cmd instead of Ctrl. Shortcuts pause while you type in a box.</p></div>`;
+  $('kx').onclick=()=>toggleKeys(false);
+}
+function toggleKeys(on){const k=$('keys');on=on??k.hidden;if(on){renderKeys();k.hidden=false;$('kx').focus()}else k.hidden=true}
+$('keysBtn').onclick=()=>toggleKeys();
+$('keys').addEventListener('pointerdown',e=>{if(e.target.id==='keys')toggleKeys(false)});
+const selObj=()=>state.items.find(i=>i.uid===sel);
+let spaceDown=false;
+const typing=t=>t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+addEventListener('keydown',e=>{
+  if(drag)return;
+  const mod=e.ctrlKey||e.metaKey,k=e.key,t=e.target,inBox=typing(t),onBtn=t&&t.tagName==='BUTTON';
+  const stop=()=>{e.preventDefault();e.stopPropagation()};
+  if(k==='Escape'){
+    if(!$('keys').hidden){toggleKeys(false);return stop()}
+    if(!$('savep').hidden){$('savep').hidden=true;delArm=null;return stop()}
+    if(t===$('q')&&$('q').value){$('q').value='';$('q').oninput();return stop()}
+    if(inBox){t.blur();return stop()}
+    if(sel!==null){sel=null;renderAll();return stop()}
+    return;
+  }
+  if(mod&&!e.altKey){
+    const c=k.toLowerCase();
+    if(c==='s'){stop();const p=$('savep');if(p.hidden)$('savesBtn').onclick();toggleKeys(false);const n=$('sname');n&&n.focus();return}
+    if(c==='o'){stop();fileIn.click();return}
+    if(c==='f'){stop();toggleKeys(false);$('q').focus();$('q').select();return}
+    if(inBox)return; // let boxes keep their own Ctrl+Z / Ctrl+D
+    if(c==='z'&&!e.shiftKey){stop();$('undo').onclick();return}
+    if(c==='d'){stop();const o=selObj();if(!o)return toast('Select an item first',true);
+      const c2=mk(o.type,o.ench.map(x=>[...x]),o.x+24,o.y+24,o.work);if(o.spent)c2.spent=o.spent;spawn(c2,c2.x,c2.y);toast('Duplicated '+nameOf(o));return}
+    return;
+  }
+  if(inBox||e.altKey)return;
+  if(!$('keys').hidden&&k!=='?')return; // the cheat-sheet is open: only ? and Esc
+  if(k===' '){if(!onBtn){stop();if(!spaceDown){spaceDown=true;bench.classList.add('spacepan')}}return}
+  if(k==='Enter'){if(onBtn)return;const b=$('build');if(sel!==null&&b&&!b.disabled){stop();b.click()}else if(sel!==null){toast('Pick enchantments in the panel first',true)}return}
+  if(k==='?'){stop();toggleKeys();return}
+  if(k==='/'){stop();$('q').focus();$('q').select();return}
+  if(k==='Delete'||k==='Backspace'){const o=selObj();if(!o)return;stop();save();state.items=state.items.filter(i=>i!==o);sel=null;toast('Removed '+nameOf(o)+'. Undo brings it back.');renderAll();return}
+  if(k==='+'||k==='='){stop();zoomAt(zoom*1.2,...mid());return}
+  if(k==='-'||k==='_'){stop();zoomAt(zoom/1.2,...mid());return}
+  if(k==='0'){stop();zoomAt(1,...mid());return}
+  const c=k.toLowerCase();
+  if(c==='f'){stop();fitView();return}
+  if(c==='g'){const o=selObj();stop();if(!o)return toast('Select an item first',true);grind(o);return}
+  if(k==='Tab'&&!e.shiftKey){stop();tab=tab==='items'?'books':'items';renderSide();return}
+  const step=e.shiftKey?240:60,arrows={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]};
+  if(arrows[k]){stop();panX+=arrows[k][0];panY+=arrows[k][1];applyView();return}
+},true);
+addEventListener('keyup',e=>{if(e.key===' '&&spaceDown){spaceDown=false;bench.classList.remove('spacepan');if(!typing(e.target))e.preventDefault()}});
+addEventListener('blur',()=>{spaceDown=false;bench.classList.remove('spacepan')});
+// with Space held, dragging anywhere on the bench (even on a card) moves the view
+bench.addEventListener('pointerdown',e=>{
+  if(!spaceDown||e.button>0||e.target.closest('.bar,.insp,.savep,.keys'))return;
+  e.stopPropagation();e.preventDefault();
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);panLast=[e.clientX,e.clientY];panMoved=true;bench.classList.add('panning');
+},true);
 const ro=new ResizeObserver(()=>{if(!drag)renderBench()});ro.observe(bench);
 H0?.snapshot?.(()=>({state,sel,zoom,panX,panY}));
 const start=d=>{if(d&&d.state){state=d.state;sel=d.sel??null;zoom=d.zoom||1;panX=d.panX||0;panY=d.panY||0;uidN=Math.max(0,...state.items.map(i=>i.uid))+1}
