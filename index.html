@@ -7,23 +7,25 @@
 <meta name="claude:search" content="A drag-and-drop Minecraft enchanting sandbox. Search a sidebar of tools, weapons, armor and enchanted books, drag items onto a dark workbench, and drop books on them to enchant, following Java Edition anvil rules for which enchantments fit and which conflict. Shows anvil XP costs with prior work penalty and the Too Expensive limit, using in-game item textures. Includes a grindstone, undo and a best enchantment order calculator matching iamcal's Minecraft Enchantment Ordering Tool.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday hobby toy, game-flavoured
    IDEA an anvil workbench at night: items laid on a table, books dropped on them
    PICTURE the workbench itself, full height, with item cards that glow when enchanted
    COLOUR deep violet-black ground, lavender enchant ink, aqua enchanted names, red curses, green/red drop feedback
-   TYPE Pixelify Sans for names and title + Inter for UI
+   TYPE Monocraft (Minecraft-style, OFL) for names and title + Inter for UI
    LAYOUT laptop: sidebar left 340px, bench fills the rest; phone: bench on top, sidebar below */
 :root{color-scheme:dark;--bg:#14101b;--panel:#1d1726;--panel2:#271f33;--line:#3a3049;--ink:#efe9f7;--muted:#a99dbd;--ench:#c9bdf0;--name:#7fe7ff;--book:#ffe36b;--curse:#ff6f6f;--ok:#78e08f;--bad:#ff6f6f;--accent:#a77bff}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
+@font-face{font-family:Monocraft;src:url(fonts/monocraft-400.woff2) format('woff2');font-weight:100 599;font-display:swap}
+@font-face{font-family:Monocraft;src:url(fonts/monocraft-700.woff2) format('woff2');font-weight:600 900;font-display:swap}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:340px minmax(0,1fr);height:100%}
 .side{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);padding:16px 14px 0 max(14px,env(safe-area-inset-left,0px));min-height:0}
-h1{font:700 30px/1.05 "Pixelify Sans",monospace;margin:0;letter-spacing:-.01em;color:var(--book)}
+h1{font:700 25px/1.1 Monocraft,monospace;white-space:nowrap;margin:0;letter-spacing:-.01em;color:var(--book)}
 .sub{color:var(--muted);font-size:13px;margin:4px 0 12px}
 .sub a{color:var(--muted)}
 .search{width:100%;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);outline:none;-webkit-user-select:text;user-select:text}
@@ -48,7 +50,7 @@ h1{font:700 30px/1.05 "Pixelify Sans",monospace;margin:0;letter-spacing:-.01em;c
 .book .nm small{font-weight:400;color:var(--muted);font-size:12px;white-space:nowrap}
 .book.curse .nm span{color:var(--curse)}
 .lv{display:flex;flex-wrap:wrap;gap:4px}
-.chip{border:1px solid var(--line);background:var(--bg);border-radius:5px;min-width:30px;padding:2px 6px;font:500 13px "Pixelify Sans",monospace;cursor:pointer;color:var(--muted)}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:5px;min-width:30px;padding:2px 6px;font:500 13px Monocraft,monospace;cursor:pointer;color:var(--muted)}
 .chip[aria-pressed=true]{border-color:var(--accent);color:var(--ink);background:#a77bff33}
 .book .why{grid-column:2;font-size:12px;color:var(--bad)}
 .book.no{opacity:.5}
@@ -64,7 +66,7 @@ h1{font:700 30px/1.05 "Pixelify Sans",monospace;margin:0;letter-spacing:-.01em;c
 .bar button:hover{border-color:var(--accent)}
 .bar button:disabled{opacity:.4;cursor:default}
 .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);text-align:center;font-size:15px;pointer-events:none;max-width:320px}
-.card{position:absolute;display:flex;gap:10px;align-items:flex-start;padding:8px 12px 8px 8px;background:#1a0f24f0;border:2px solid #3b1d66;border-radius:6px;box-shadow:0 0 0 1px #0008,0 6px 16px #0006;cursor:grab;touch-action:none;max-width:230px;z-index:2}
+.card{position:absolute;display:flex;gap:10px;align-items:flex-start;padding:8px 12px 8px 8px;background:#1a0f24f0;border:2px solid #3b1d66;border-radius:6px;box-shadow:0 0 0 1px #0008,0 6px 16px #0006;cursor:grab;touch-action:none;max-width:270px;z-index:2}
 .card.sel{border-color:var(--accent)}
 .card.drag{cursor:grabbing;z-index:50;pointer-events:none;opacity:.92}
 .card.can{border-color:#78e08f88}
@@ -76,10 +78,10 @@ h1{font:700 30px/1.05 "Pixelify Sans",monospace;margin:0;letter-spacing:-.01em;c
 .sheen{position:absolute;inset:-20px;background:linear-gradient(115deg,transparent 40%,#c9a4ff55 50%,transparent 60%);transform:translateX(-60px);animation:sh 2.8s linear infinite;pointer-events:none;mix-blend-mode:normal}
 @keyframes sh{to{transform:translateX(60px)}}
 @media(prefers-reduced-motion:reduce){.sheen{animation:none;opacity:.5;transform:none}}
-.tx b{display:block;font:500 15px/1.2 "Pixelify Sans",monospace;color:var(--ink)}
+.tx b{display:block;font:500 14px/1.2 Monocraft,monospace;color:var(--ink)}
 .card.en .tx b{color:var(--name)}
 .card.bk .tx b{color:var(--book)}
-.tx ul{list-style:none;margin:3px 0 0;padding:0;font:500 13px/1.3 "Pixelify Sans",monospace;color:var(--ench)}
+.tx ul{list-style:none;margin:3px 0 0;padding:0;font:500 12px/1.35 Monocraft,monospace;color:var(--ench)}
 .tx li.c{color:var(--curse)}
 .ghost{position:fixed;z-index:100;pointer-events:none;width:56px;height:56px;margin:-28px 0 0 -28px;filter:drop-shadow(0 4px 8px #000a)}
 img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none}
@@ -90,15 +92,15 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .card.en .ic img{filter:drop-shadow(0 0 3px #b48cffcc)}
 .zone img{width:36px;height:36px}
 #grind img{image-rendering:auto}
-.ic .lvl{position:absolute;right:1px;bottom:0;z-index:2;font:500 15px/1 "Pixelify Sans",monospace;color:#80ff20;text-shadow:1px 1px 0 #1d3a07,-1px 0 0 #000,0 -1px 0 #000,1px 0 0 #000,0 1px 0 #000;pointer-events:none}
-.costtag{position:fixed;z-index:101;pointer-events:none;transform:translate(18px,-44px);font:500 16px "Pixelify Sans",monospace;padding:3px 8px;border-radius:4px;background:#000c;color:#80ff20;white-space:nowrap}
+.ic .lvl{position:absolute;right:1px;bottom:0;z-index:2;font:500 15px/1 Monocraft,monospace;color:#80ff20;text-shadow:1px 1px 0 #1d3a07,-1px 0 0 #000,0 -1px 0 #000,1px 0 0 #000,0 1px 0 #000;pointer-events:none}
+.costtag{position:fixed;z-index:101;pointer-events:none;transform:translate(18px,-44px);font:500 16px Monocraft,monospace;padding:3px 8px;border-radius:4px;background:#000c;color:#80ff20;white-space:nowrap}
 .costtag.bad{color:#ff5555}
 .costtag:empty{display:none}
-.book .cost{font:500 13px "Pixelify Sans",monospace;color:#80ff20;white-space:nowrap}
-.xp{align-self:center;font:500 15px "Pixelify Sans",monospace;color:#80ff20;padding:0 6px;text-shadow:0 1px 0 #000}
+.book .cost{font:500 13px Monocraft,monospace;color:#80ff20;white-space:nowrap}
+.xp{align-self:center;font:500 15px Monocraft,monospace;color:#80ff20;padding:0 6px;text-shadow:0 1px 0 #000}
 .bar button[aria-pressed=true]{border-color:#ffb02e;color:#ffd27a}
 .pen{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:13px;color:var(--muted);background:#ffffff08;border-radius:6px;padding:7px 9px}
-.pen b{color:#80ff20;font:500 15px "Pixelify Sans",monospace}
+.pen b{color:#80ff20;font:500 15px Monocraft,monospace}
 .pen small{grid-column:1/-1;font-size:12px}
 .zone{position:absolute;bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:2px;width:84px;padding:8px 4px;border:2px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px;z-index:3;background:#14101bcc}
 .zone svg{width:38px;height:38px}
@@ -108,10 +110,10 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 #trash{left:110px}
 .insp{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));width:340px;max-height:calc(100% - 28px);overflow-y:auto;background:#1a1424f2;border:1px solid var(--line);border-radius:10px;padding:14px;z-index:6;touch-action:pan-y}
 .dragging .insp,.dragging .savep{opacity:.12;pointer-events:none}
-.insp h2{font:700 20px/1.1 "Pixelify Sans",monospace;margin:0 0 2px;color:var(--name)}
+.insp h2{font:700 20px/1.1 Monocraft,monospace;margin:0 0 2px;color:var(--name)}
 .insp .meta{color:var(--muted);font-size:13px;margin-bottom:10px}
 .insp h3{font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px}
-.insp .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font:500 15px "Pixelify Sans",monospace;color:var(--ench)}
+.insp .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font:500 15px Monocraft,monospace;color:var(--ench)}
 .insp .row.c{color:var(--curse)}
 .insp .row button{background:none;border:1px solid var(--line);border-radius:5px;color:var(--muted);cursor:pointer;width:28px;height:26px}
 .fits{display:flex;flex-wrap:wrap;gap:5px}
@@ -128,7 +130,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .zoom button+button{border-left:0}
 #zreset{min-width:58px;font-variant-numeric:tabular-nums}
 .savep{position:absolute;left:16px;top:62px;width:min(340px,calc(100% - 32px));max-height:calc(100% - 90px);overflow-y:auto;background:#1a1424f8;border:1px solid var(--line);border-radius:10px;padding:14px;z-index:7;box-shadow:0 10px 30px #000a}
-.savep h2{font:700 18px "Pixelify Sans",monospace;margin:0 0 4px;color:var(--name)}
+.savep h2{font:700 18px Monocraft,monospace;margin:0 0 4px;color:var(--name)}
 .savep .meta{color:var(--muted);font-size:12px;margin:0 0 10px}
 .savep form{display:flex;gap:6px;margin-bottom:12px}
 .savep input{flex:1;min-width:0;background:#0d0a12;border:1px solid var(--line);border-radius:6px;color:var(--ink);padding:7px 9px;font-size:14px}
@@ -155,11 +157,11 @@ img{image-rendering:pixelated;image-rendering:crisp-edges;-webkit-user-drag:none
 .orow.c>span:first-child{color:var(--curse)}
 .orow.dim>span:first-child{opacity:.45;text-decoration:line-through}
 .lvb{display:flex;gap:3px;flex-shrink:0}
-.lvb button{min-width:28px;padding:3px 4px;font-family:"Pixelify Sans",monospace}
+.lvb button{min-width:28px;padding:3px 4px;font-family:Monocraft,monospace}
 .lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px;padding:6px 0 0}
 .ores{margin-top:10px}
 .total{display:grid;grid-template-columns:1fr auto;gap:0 8px;background:#80ff2012;border:1px solid #80ff2040;border-radius:6px;padding:7px 9px;font-size:13px}
-.total b{color:#80ff20;font:500 16px "Pixelify Sans",monospace}
+.total b{color:#80ff20;font:500 16px Monocraft,monospace}
 .total small{grid-column:1/-1;color:var(--muted);font-size:12px}
 .steps{margin:10px 0 0;padding-left:20px;font-size:13px}
 .steps li{margin-bottom:8px}
@@ -184,7 +186,7 @@ h1{font-size:22px;display:inline}
 .grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
 .insp{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));max-height:62%}
 .toast{max-width:calc(100% - 32px);bottom:auto;top:58px}
-.card{max-width:200px}
+.card{max-width:250px}
 }
 </style>
 </head>
@@ -197,7 +199,7 @@ h1{font-size:22px;display:inline}
     <div class="cats" id="cats"></div>
     <p class="fitnote" id="fitnote"></p>
     <div class="list" id="list"></div>
-    <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence).</p>
+    <p class="legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft textures © Mojang. Best-order method from <a href="https://github.com/iamcal/enchant-order" target="_blank" rel="noopener">iamcal/enchant-order</a> (MIT licence). Font: <a href="https://github.com/IdreesInc/Monocraft" target="_blank" rel="noopener">Monocraft</a> by Idrees Hassan (<a href="fonts/Monocraft-OFL.txt" target="_blank" rel="noopener">SIL Open Font Licence</a>).</p>
   </aside>
   <main class="bench" id="bench">
     <div class="bar"><button id="undo">Undo</button><button id="clear">Clear bench</button><button id="mode" title="Survival refuses anvil jobs costing 40 levels or more (Too Expensive!). Creative has no limit.">Survival</button><span class="zoom" role="group" aria-label="Zoom"><button id="zout" aria-label="Zoom out" title="Zoom out (or scroll on the bench)">−</button><button id="zreset" title="Back to 100%">100%</button><button id="zin" aria-label="Zoom in" title="Zoom in (or scroll on the bench)">+</button><button id="zfit" title="Fit everything on the bench into view">Fit</button></span><button id="savesBtn">Save / Load</button><span class="xp" id="xp"></span></div>
